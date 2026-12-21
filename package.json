@@ -17,7 +17,7 @@
     "oracle": "bun run oracle:scenes && cargo run --release --locked --manifest-path oracle/Cargo.toml --"
   },
   "devDependencies": {
-    "typescript": "7.0.2",
+    "typescript": "7.1.2",
     "vite": "8.4.4",
     "vitest": "5.1.2"
   }
