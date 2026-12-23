@@ -27,3 +27,6 @@ wasm-bindgen-futures = "=0.4.80"
 web-sys = { version = "=0.3.107", features = ["HtmlCanvasElement", "Performance", "Window"] }
 wgpu = { version = "=30.0.2", default-features = false, features = ["webgpu", "wgsl"] }
 vello_gpu = { git = "https://github.com/linebender/vello.git", rev = "6293f3b74498582752c3734888608030dfd8cc0e", default-features = false, features = ["wgpu"] }
+
+[dev-dependencies]
+proptest = "1.7.0"

@@ -86,7 +86,9 @@ impl RetainedWgpuPolygonRenderer {
         let height = canvas.height().max(1);
         let mut config = surface
             .get_default_config(&adapter, width, height)
-            .ok_or_else(|| JsValue::from_str("retained wgpu surface has no compatible configuration"))?;
+            .ok_or_else(|| {
+                JsValue::from_str("retained wgpu surface has no compatible configuration")
+            })?;
         if capabilities
             .alpha_modes
             .contains(&wgpu::CompositeAlphaMode::Opaque)
@@ -255,9 +257,7 @@ impl RetainedWgpuPolygonRenderer {
 
         let chunk = &mut self.geometry_chunks[chunk_index];
         if required > chunk.vertex_capacity {
-            let capacity = required
-                .next_power_of_two()
-                .max(INITIAL_VERTEX_BUFFER_SIZE);
+            let capacity = required.next_power_of_two().max(INITIAL_VERTEX_BUFFER_SIZE);
             chunk.vertex_buffer = create_vertex_buffer(&self.device, capacity);
             chunk.vertex_capacity = capacity;
         }
@@ -355,16 +355,18 @@ impl RetainedWgpuPolygonRenderer {
             ]));
         };
 
-        let view = surface_frame.texture.create_view(&wgpu::TextureViewDescriptor {
-            label: Some("2d-lab retained sRGB surface view"),
-            format: Some(self.surface_view_format),
-            ..Default::default()
-        });
-        let mut encoder =
-            self.device
-                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                    label: Some("2d-lab retained command encoder"),
-                });
+        let view = surface_frame
+            .texture
+            .create_view(&wgpu::TextureViewDescriptor {
+                label: Some("2d-lab retained sRGB surface view"),
+                format: Some(self.surface_view_format),
+                ..Default::default()
+            });
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("2d-lab retained command encoder"),
+            });
         let color_attachments = [Some(wgpu::RenderPassColorAttachment {
             view: &view,
             depth_slice: None,
@@ -431,8 +433,9 @@ impl RetainedWgpuPolygonRenderer {
         use wgpu::CurrentSurfaceTexture;
 
         match self.surface.get_current_texture() {
-            CurrentSurfaceTexture::Success(frame)
-            | CurrentSurfaceTexture::Suboptimal(frame) => Ok(Some(frame)),
+            CurrentSurfaceTexture::Success(frame) | CurrentSurfaceTexture::Suboptimal(frame) => {
+                Ok(Some(frame))
+            }
             CurrentSurfaceTexture::Timeout | CurrentSurfaceTexture::Occluded => Ok(None),
             CurrentSurfaceTexture::Outdated | CurrentSurfaceTexture::Lost => {
                 self.surface.configure(&self.device, &self.config);

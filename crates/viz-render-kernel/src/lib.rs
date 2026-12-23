@@ -17,6 +17,7 @@ pub mod vello_scene;
 #[cfg(any(all(target_arch = "wasm32", target_os = "unknown"), feature = "native"))]
 pub use {vello_gpu, wgpu};
 
+mod corners;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod frame_costs;
 mod mesh;

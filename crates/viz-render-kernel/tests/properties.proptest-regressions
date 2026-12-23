@@ -1,0 +1,9 @@
+# Seeds for failure cases proptest has generated in the past. It is
+# automatically read and these particular cases re-run before any
+# novel cases are generated.
+#
+# It is recommended to check this file in to source control so that
+# everyone who runs the test benefits from these saved cases.
+cc dba3070790623a4712d877578fc2dbf301242a5a38d582d337292c4425c0d766 # shrinks to shape = Shape { start: (4.0, 98.0), segments: [[(104.0, 21.0)], [(36.0, 58.0)]], transform: [0.7296433941125189, 0.4738359604630736, -0.32678342100901625, 0.5032023407672545, 38.21696172137583, 1.4695487212590024] }, closed = false, width = 16
+cc f3e52b9c8a6e56aca5d8b3d8aa11ba232e5d59783412c4db1eddb61908028bb5 # shrinks to shape = Shape { start: (4.0, 4.0), segments: [[(4.0, 4.0), (119.0, 15.0), (122.0, 44.0)], [(4.0, 4.0)]], transform: [0.7471277092325173, -0.18627985961174426, 0.22982580081968446, 0.9217809399621966, 1.4749753566590869, 16.927930857571056] }, closed = false, width = 10
+cc 6d15e545b2e73d58125889663fda6ed954b05a54309e6a6bc8e4b3cf10f9f26d # shrinks to shape = Shape { start: (4.0, 4.0), segments: [[(109.0, 39.0)], [(104.0, 13.0), (9.0, 118.0), (34.0, 68.0)], [(5.0, 55.0), (29.0, 97.0), (26.0, 40.0)]], transform: [-0.02233567788960061, 0.6396101292922213, -0.699573578913367, -0.024429647691750666, 110.20219243538992, 24.628449177569884] }, closed = false, width = 12
