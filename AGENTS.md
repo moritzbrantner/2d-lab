@@ -15,6 +15,10 @@ This repository is a rendering decision laboratory, not a generic application fr
 
 ## Interactive lab UX
 
+- The site lives in `web/`: Next.js 16 static export, React, Tailwind and `@moritzbrantner/ui`, with Bun. Next.js renders the pages; do not add a page builder or prerenderer. Use the shared `ShowcaseShell`, components and theme tokens instead of local copies.
+- Text on the site is plain and short, for visitors who do not know the lab. No middle dots or em dashes, and every number must be real.
+- `web/lab` holds the display list, scenes and browser adapters. It must not depend on React. Components only choose, show and measure.
+- Each canvas belongs to one engine and is released when its component unmounts, so no scene inherits another scene's GPU state.
 - Interactive Pages scenarios and browser workbenches apply the current shared `ui` conventions from `moritzbrantner/coding-agent-conventions`, especially `PRINCIPLE-009`, `UI-008`, `UI-012`, and `UI-013`.
 - Treat the rendered workload/visualization as the primary lab surface. Keep scenario controls compact and contextual so evidence is not pushed below decorative or explanatory chrome.
 - Keep exact numeric inputs for benchmark/workload parameters. Direct spatial manipulation may supplement them when it makes the experiment easier to inspect, but it must stay synchronized with the same authoritative experiment state.
@@ -28,6 +32,7 @@ This repository is a rendering decision laboratory, not a generic application fr
 - Keep preparation, upload and render/submit timings separate where the backend permits it.
 - Mark unavailable backend metrics as unavailable; never invent comparable-looking numbers.
 - Never make shared-runner wall-clock timings a correctness gate.
+- `.performance/results.json` holds exact counts from the custom engine's own Rust code (`web/lab/frame-costs.ts`). CI compares them exactly. Update them only for an intended change and explain the change in the pull request.
 - Add an optimization only with a workload that can demonstrate why it exists.
 - Prefer end-to-end evidence over isolated microbenchmarks.
 - Keep Canvas 2D, pinned Vello, and the 2d-lab custom contender visible as the stable three-engine decision baseline.
@@ -54,7 +59,9 @@ Vello GPU is pinned to the exact upstream Git revision in `crates/viz-render-ker
 - Keep the Vello adapter non-authoritative.
 - Keep exact-head Rust/WASM/browser evidence separate from noisy performance evidence.
 - The oracle gate (`oracle/`, README "Oracle gate") proves the custom path against Vello and Skia. Keep the custom pipeline and the Vello scene adapter in the shared modules the oracle renders with; never raise `AA_LIMITS` or add `KNOWN_GAPS` entries to clear a failure without an issue for the renderer gap.
-- Reuse `reusable-workflows` for deployment mechanics and `github-pages-template` for shared Pages evidence presentation instead of recreating those locally.
+- New tests of routes, links and controls go into the journey model (`web/test/journeys/model.ts`), which imports nothing from the site.
+- Property tests use fixed seeds: `crates/viz-render-kernel/tests/properties.rs`, `oracle/src/random_scenes.rs` and `web/test/unit/properties.test.ts`. Commit a found counterexample.
+- Pages publishes the site that CI tested together with the oracle pictures of the same commit.
 - Keep `.coding-tooling.json` as the deterministic capability-discovery contract; benchmark smoke checks prove workload/support shape, not performance thresholds.
 - Runtime captures belong to `runtime-profiler` and comparable baseline/candidate verdicts belong to Moonlight. Do not label ad-hoc CI wall-clock timings as profiler evidence.
 - Consumer-shaped workloads must keep exact Maps/Flat Stories provenance while remaining disposable lab adapters; never require sibling product checkouts for normal CI or Pages builds.

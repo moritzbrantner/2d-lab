@@ -55,10 +55,9 @@ The roadmap is evidence-driven. A later renderer is not promoted merely because 
 ## 6. Shared evidence and repository setup
 
 - [x] Declare deterministic capabilities through `.coding-tooling.json`.
-- [x] Reuse `reusable-workflows` for Pages deployment.
-- [x] Reuse `github-pages-template` for shared stats/evidence presentation.
+- [x] Publish the site from `web/` on the stack all labs share.
 - [x] Publish each Pages use case as its own static route with lazy workload loading and isolated three-engine measurements.
-- [x] Declare coding-tooling and runtime/Moonlight evidence sources on Pages.
+- [x] Count frame costs exactly and compare them in CI.
 - [x] Pin consumer-shaped workload provenance to exact Maps and Flat Stories revisions.
 - [ ] Add a runtime-profiler scenario only once CI/manual capture can exercise representative browser/WebGPU behavior rather than measuring a test runner or fallback path.
 - [ ] Publish normalized `project-evidence-v1` runtime/Moonlight evidence after that scenario is stable.

@@ -138,7 +138,7 @@ test("image checks show their pictures and results", async ({ page }) => {
   const top = page.getByRole("img", { name: "Lab engine", exact: true }).locator("..");
   await expect(top).toHaveCSS("clip-path", "inset(0px 50% 0px 0px)");
   await swipe.press("End");
-  await expect(top).toHaveCSS("clip-path", "inset(0px)");
+  await expect(top).toHaveCSS("clip-path", "inset(0px 0% 0px 0px)");
   await page.getByRole("button", { name: "One at a time" }).click();
   await page.getByRole("button", { name: "Lab engine. Show the next picture" }).click();
   await expect(page.getByRole("button", { name: "Vello. Show the next picture" })).toBeVisible();

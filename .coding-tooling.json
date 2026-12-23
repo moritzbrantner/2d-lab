@@ -3,49 +3,32 @@
   "profile": "repository-foundation-v1",
   "tiers": {
     "fast": [
-      "typecheck",
+      "format:check",
+      "lint",
       "build",
-      "test:unit",
-      "benchmark:smoke"
+      "test"
     ],
-    "full": [
-      "typecheck",
+    "standard": [
+      "format:check",
+      "lint",
       "build",
-      "test:unit",
+      "test",
+      "test:integration"
+    ],
+    "performance": [
       "benchmark:smoke"
     ]
   },
   "requiredCapabilities": [
-    "typecheck",
+    "format:check",
+    "lint",
     "build",
-    "test:unit",
+    "test"
+  ],
+  "optionalCapabilities": [
+    "test:integration",
     "benchmark:smoke"
   ],
-  "optionalCapabilities": [],
-  "capabilityCommands": {
-    "2d-lab": {
-      "typecheck": [
-        "bun",
-        "run",
-        "typecheck"
-      ],
-      "build": [
-        "bun",
-        "run",
-        "build"
-      ],
-      "test:unit": [
-        "bun",
-        "run",
-        "test"
-      ],
-      "benchmark:smoke": [
-        "bun",
-        "run",
-        "benchmark:smoke"
-      ]
-    }
-  },
   "merge": {
     "authority": "hosted",
     "requiredChecks": [

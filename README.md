@@ -75,7 +75,7 @@ Canvas and Vello still receive the full semantic frame and rely on their normal 
 
 ### Flat Stories · Nova curve slice
 
-Exact cubic path anchors and control handles from Nova's torso and hair are replicated over the same 36-copy grid shape used by Flat Stories' renderer benchmark. Placement is deliberately lab-owned so this workload isolates curve transport and rasterization without importing Flat Stories' document, rig, animation, or scene authority. Canvas and pinned Vello preserve the cubic segments; the custom polygon backends reject them explicitly. This is a prerequisite slice, not the full Nova fixture.
+Exact cubic path anchors and control handles from Nova's torso and hair are replicated over the same 36-copy grid shape used by Flat Stories' renderer benchmark. Placement is deliberately lab-owned so this workload isolates curve transport and rasterization without importing Flat Stories' document, rig, animation, or scene authority. Canvas, pinned Vello and the immediate custom WebGPU path draw the cubic segments; the retained backend rejects them. This is a prerequisite slice, not the full Nova fixture.
 
 ### Flat Stories · vector animation
 
@@ -95,42 +95,26 @@ It is compatible with Canvas, Vello and the immediate custom WebGPU path (lyon s
 
 A mixed polygon/road workload keeps open lines and strokes in the benchmark suite. Canvas, Vello and the immediate custom WebGPU path consume it; the fill-only retained backend does not.
 
-## Browser lab
+## Site
 
-GitHub Pages is a multi-page lab rather than one long-lived scenario switcher.
+The site at [moritzbrantner.github.io/2d-lab](https://moritzbrantner.github.io/2d-lab/) is a static Next.js export in `web/`:
 
-The root page is a catalog. Each workload has a dedicated static route:
+- `/` and `/scenarios/<id>/`: draw one scene live with Canvas 2D, Canvas 2D with points prepared in Rust, pinned Vello or the custom engine, and measure one engine or compare three over the same 90 frames. `?engine=canvas-rust|vello|lab` links to an engine;
+- `/oracle/` and `/oracle/<name>/`: the oracle's pictures and differences from the CI run that published the site;
+- `/evidence/` (also `/stats/`): the committed frame costs, counted again in the browser on request, and the committed GPU times.
 
-- `/scenarios/retained-map/` — retained map navigation;
-- `/scenarios/retained-map-churn/` — independent retained-chunk invalidation;
-- `/scenarios/retained-map-culling/` — producer-owned off-screen chunk culling;
-- `/scenarios/maps-e2e-style/` — Maps-owned post-projection fixture;
-- `/scenarios/vector-animation/` — animated vector storytelling;
-- `/scenarios/flat-stories-curves/` — Nova-derived cubic path semantics;
-- `/scenarios/filled-polygons/` — dense fill-only redraw;
-- `/scenarios/map-like/` — mixed roads and polygons.
+A scene page loads only its own workload. Changing the engine or the scene releases the canvas and its GPU resources. An engine that cannot draw a scene says why instead of approximating it.
 
-A scenario page lazy-loads only its own workload module. Navigating to another scenario performs a real document navigation, which tears down the previous page's Canvas/WebGPU state and prevents one scenario's renderer resources or measurement UI from being reused by another scenario.
-
-Each scenario page supports:
-
-- live Canvas 2D, pinned Vello, or custom Rust/WASM + wgpu preview;
-- a deterministic selected-engine benchmark;
-- an isolated three-engine comparison for that workload only;
-- fresh-surface initialization plus prepare, upload-call and render/submit timing;
-- end-to-end average, p50 and p95;
-- explicit unsupported semantics instead of fallback or approximation.
-
-
-The measurements are intentionally local and descriptive: they reflect the visitor's current browser/device and are not correctness gates or permanent renderer rankings. Vello does not expose equivalent low-level vertex/upload accounting through this adapter, so unavailable fields remain `n/a` rather than being synthesized.
+The measurements are intentionally local and descriptive: they reflect the visitor's current browser/device and are not correctness gates or permanent renderer rankings. Vello does not expose equivalent low-level vertex/upload accounting through this adapter, so those fields say `not reported` rather than being synthesized.
 
 Timing categories are CPU-side observations. They are not GPU timestamp-query measurements. Fresh-surface timing includes per-canvas setup, but shared browser/WASM module caches may already be warm; it is not a full cold-browser startup measurement.
 
 ## Run
 
 ```sh
+bash scripts/build-wasm.sh          # writes web/wasm, needs wasm-pack
+cd web
 bun install
-bun run build:wasm
 bun run dev
 ```
 
@@ -139,28 +123,37 @@ WebGPU requires browser WebGPU support and a secure context such as localhost.
 Validation:
 
 ```sh
-bun run check
+cargo test --workspace && cargo clippy --workspace --all-targets -- -D warnings
 cargo check --workspace --target wasm32-unknown-unknown
+cd web
+bun run check                       # format, lint, types, unit and property tests, build
+bun run test:browser                # journeys and site checks with software WebGPU
+bun run costs check                 # frame costs against .performance/results.json
 ```
+
+## Frame costs
+
+`web/lab/frame-costs.ts` runs every scene's 90 frames through the custom engine's own Rust geometry code without a GPU and counts triangle corners, uploaded bytes and draw calls for each way to keep geometry: rebuild everything, one buffer, one buffer per part, and only the visible parts. The numbers are exact, so CI compares them with `.performance/results.json` and validates the same results as [Performance Evidence](https://github.com/moritzbrantner/performance-evidence). After an intended change run `bun run costs update` and explain it.
 
 ## Oracle gate
 
 The custom Rust/WebGPU path is proven against two established 2D rasterizers: **Vello** (GPU, Rust/wgpu, the lab's pinned `vello_gpu`) and **Skia** (tiny-skia, a Rust port of Skia's CPU rasterizer with Canvas 2D semantics).
 
 ```sh
-bun run oracle            # export scenes, render, gate; images and report.json in target/oracle
-bash scripts/build-oracle-site.sh   # the report site from target/oracle, in target/oracle-site
+bash scripts/oracle.sh              # export scenes, render, gate; images and report.json in target/oracle
+bash scripts/pack-oracle-run.sh     # add those images to a local site (web/public/oracle)
 bash scripts/record-oracle-gpu.sh   # local GPU run -> docs/oracle-local-gpu.json (commit it)
-WGPU_FORCE_FALLBACK_ADAPTER=1 bun run oracle --frames 5   # as CI runs it (lavapipe)
+WGPU_FORCE_FALLBACK_ADAPTER=1 bash scripts/oracle.sh --frames 5   # as CI runs it (lavapipe)
 ```
 
-- **Scenarios** (`src/oracle/scenarios.ts`): one deterministic frame of an existing workload each — `fills`, `transforms`, `strokes`, `vector-animation`, `curves`, `maps-snapshot`, the 2,560-primitive `scaling` case, and the oracle-only `stroke-styles` fixture (every cap × join, miter limit, transformed and hairline strokes), `stroke-crossings` fixture (translucent strokes that cross or fold over themselves: figure-eight, loop, pentagram, hairpins under every join) and `paths` fixture (concave and self-crossing fills under both fill rules, cubic fills and strokes, transformed and small curves). `bun run oracle:scenes` packs them with the browser adapters' own `packVelloFrame` / `packPolygonFrame`, so the native oracle (`oracle/`) feeds Rust exactly what the browser does.
+- **Scenarios** (`web/lab/oracle/scenarios.ts`): one deterministic frame of an existing workload each — `fills`, `transforms`, `strokes`, `vector-animation`, `curves`, `maps-snapshot`, the 2,560-primitive `scaling` case, and the oracle-only `stroke-styles` fixture (every cap × join, miter limit, transformed and hairline strokes), `stroke-crossings` fixture (translucent strokes that cross or fold over themselves: figure-eight, loop, pentagram, hairpins under every join) and `paths` fixture (concave and self-crossing fills under both fill rules, cubic fills and strokes, transformed and small curves). `web/scripts/export-oracle-scenes.ts` packs them with the browser adapters' own `packVelloFrame` / `packPolygonFrame`, so the native oracle (`oracle/`) feeds Rust exactly what the browser does.
+- **Random scenes:** `oracle/src/random_scenes.rs` draws 400 generated scenes of fills and strokes with the custom path's geometry and compares their coverage with Skia. It runs with the oracle's tests; `RANDOM_SCENES=6000` searches further.
 - **Same code as the lab:** the custom path's pipeline and pass (`polygon_pipeline.rs`) and the Vello scene adapter (`vello_scene.rs`) are shared by the browser renderers and the oracle (kernel feature `native`).
 - **Image gate:** NVIDIA FLIP of the custom image against *each* oracle, mean ≤ 0.005 and p99 ≤ 0.05. Where Vello and Skia themselves disagree by more (edge anti-aliasing, translucent-fill rounding), the scenario's limit is that measured noise floor, documented in `AA_LIMITS`; the gate also fails if the two oracles drift apart beyond it.
 - **GPU time:** the custom path's median GPU frame time ≤ 1.10× Vello's, enforced on a hardware adapter (local), advisory on lavapipe (CI). Skia is a CPU rasterizer; its time is reported only. As in render-engine's oracle, each side warms up untimed, then one prepared frame is submitted back to back in batches of 64 (re-preparing between submissions leaves the GPU idle, and its clocks wander between power states); Vello and custom rounds alternate, each side keeps its fastest round's median, and a failing ratio gets up to two more round pairs. CPU time (prepare + record + submit) is a separate round.
 - **Known gaps:** scenarios the custom path cannot pass yet are listed in `KNOWN_GAPS` with their issue (none at the moment). The custom path anti-aliases with analytic area coverage and sRGB-encoded blending, matching Vello and Skia (#55); strokes and non-convex fills are lyon meshes merged into convex pieces whose outline edges get that coverage and whose shared internal edges split pixels exactly once (#56, #57). Pieces grow only across their outline edges; a pixel crossed by two outline edges gets their exact joint area unless they meet inside it; a hard edge whose extension past a reflex corner runs along the outline (a sharp bevel's inner corner) stops splitting pixels there, except pixels no outline edge crosses (#61). lyon does not resolve a stroke's self-intersections, so a translucent stroke's triangles are filled again under the nonzero rule (their union) and blend once where the stroke crosses itself, as in Vello and Skia (#61); opaque strokes keep the stroke mesh. A listed check that starts passing fails the gate until its entry is removed. Limits are never raised to clear a gap.
 
-CI runs the gate on lavapipe in the `oracle` job (part of `merge-ready`) and uploads the report site (`oracle/site/` with that run's images, FLIP heat maps and `report.json`) as the `oracle-report` artifact. On main, the Pages workflow publishes that artifact at [`/2d-lab/oracle/`](https://moritzbrantner.github.io/2d-lab/oracle/) beside the lab. CI has no GPU, so the site's GPU-time table comes from `docs/oracle-local-gpu.json`, the latest committed local run (`bash scripts/record-oracle-gpu.sh` on the RTX 3060 Ti).
+CI runs the gate on lavapipe in the `oracle` job (part of `merge-ready`) and uploads its images, FLIP heat maps and `report.json` as the `oracle-report` artifact. On main, the deploy job publishes that artifact with the site at [`/2d-lab/oracle/`](https://moritzbrantner.github.io/2d-lab/oracle/). CI has no GPU, so the GPU times at `/2d-lab/evidence/` come from `docs/oracle-local-gpu.json`, the latest committed local run (`bash scripts/record-oracle-gpu.sh` on the RTX 3060 Ti).
 
 ## Architecture rule
 
@@ -201,8 +194,8 @@ Flat Stories
 
 The lab reuses shared infrastructure at explicit seams:
 
-- `reusable-workflows` deploys GitHub Pages;
-- `github-pages-template` augments the lab with standardized `/stats/` and `/evidence/` routes;
+- `ui` provides the site's components, theme and page frame;
+- `performance-evidence` defines the format of the counted results;
 - `coding-tooling` discovers the repository's deterministic validation and benchmark-smoke capabilities;
 - `runtime-profiler` is the authority for representative runtime capture, with Moonlight owning baseline/candidate evaluation;
 - Maps and Flat Stories remain authoritative for the consumer workloads that shape lab experiments.
@@ -217,7 +210,8 @@ Linux development can enter the repository tool environment with:
 
 ```sh
 nix develop
-bun install --frozen-lockfile
+bash scripts/build-wasm.sh
+(cd web && bun install --frozen-lockfile)
 ```
 
-The shell provides Bun 1.4.2 from the pinned nixpkgs package and wasm-pack 0.14.0 from a hash-verified upstream release artifact. Rust still follows `rust-toolchain.toml`, including the WASM target, and `bun.lock` remains the JavaScript dependency authority. Normal repository commands such as `bun run check` and `bun run build:wasm` are unchanged.
+The shell provides Bun 1.4.2 from the pinned nixpkgs package and wasm-pack 0.14.0 from a hash-verified upstream release artifact. Rust still follows `rust-toolchain.toml`, including the WASM target, and `web/bun.lock` remains the JavaScript dependency authority.
