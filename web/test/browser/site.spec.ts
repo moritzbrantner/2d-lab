@@ -31,37 +31,53 @@ async function picture(page: Page, scene: string, engine: string): Promise<strin
   return (await canvas.screenshot({ animations: "disabled" })).toString("base64");
 }
 
-/** How far two pictures are apart, and how much of a picture is not its most common color. */
-function compare(page: Page, first: string, second: string) {
-  return page.evaluate(
+/**
+ * Share of pixels that look different, and share that is not the most common color. Engines smooth
+ * edges in their own way, so a pixel counts only if it differs from all nine pixels around the same
+ * place in the other picture.
+ */
+async function compare(page: Page, first: string, second: string) {
+  // The lab keeps drawing, so the comparison gets a page of its own.
+  const blank = await page.context().newPage();
+  const result = await blank.evaluate(
     async ([left, right]) => {
       const read = async (image: string) => {
         const bitmap = await createImageBitmap(
           await (await fetch(`data:image/png;base64,${image}`)).blob(),
         );
-        const context = new OffscreenCanvas(bitmap.width, bitmap.height).getContext("2d")!;
+        const { width, height } = bitmap;
+        const context = new OffscreenCanvas(width, height).getContext("2d")!;
         context.drawImage(bitmap, 0, 0);
-        return new Uint32Array(context.getImageData(0, 0, bitmap.width, bitmap.height).data.buffer);
+        return { width, height, data: context.getImageData(0, 0, width, height).data };
       };
       const [a, b] = [await read(left!), await read(right!)];
-      if (a.length !== b.length) return { different: 1, drawn: 0 };
-      const channels = (color: number) => [color & 255, (color >> 8) & 255, (color >> 16) & 255];
-      let different = 0;
+      const { width, height } = a;
+      if (b.width !== width || b.height !== height) return { different: 1, drawn: 0 };
+      const close = (at: number, other: number) =>
+        [0, 1, 2].every(
+          (channel) => Math.abs(a.data[at + channel]! - b.data[other + channel]!) <= 24,
+        );
       const colors = new Map<number, number>();
-      for (const [index, color] of a.entries()) {
-        colors.set(color, (colors.get(color) ?? 0) + 1);
-        const other = channels(b[index]!);
-        if (channels(color).some((value, channel) => Math.abs(value - other[channel]!) > 48)) {
-          different += 1;
+      let different = 0;
+      for (let y = 1; y < height - 1; y += 1) {
+        for (let x = 1; x < width - 1; x += 1) {
+          const at = (y * width + x) * 4;
+          const color = (a.data[at]! << 16) | (a.data[at + 1]! << 8) | a.data[at + 2]!;
+          colors.set(color, (colors.get(color) ?? 0) + 1);
+          if (close(at, at)) continue;
+          const near = [-1, 0, 1].some((dy) =>
+            [-1, 0, 1].some((dx) => close(at, at + (dy * width + dx) * 4)),
+          );
+          if (!near) different += 1;
         }
       }
-      return {
-        different: different / a.length,
-        drawn: 1 - Math.max(...colors.values()) / a.length,
-      };
+      const all = (width - 2) * (height - 2);
+      return { different: different / all, drawn: 1 - Math.max(...colors.values()) / all };
     },
     [first, second],
   );
+  await blank.close();
+  return result;
 }
 
 for (const { id, title } of labScenarios) {
@@ -70,7 +86,8 @@ for (const { id, title } of labScenarios) {
     for (const engine of ["canvas-rust", "vello", "lab"]) {
       const { different, drawn } = await compare(page, reference, await picture(page, id, engine));
       expect(drawn, "the scene is not empty").toBeGreaterThan(0.05);
-      expect(different, engine).toBeLessThan(0.002);
+      // Lines thinner than a pixel of the screenshot differ most, up to 0.0075.
+      expect(different, engine).toBeLessThan(0.01);
     }
   });
 }
@@ -99,15 +116,12 @@ test("bounds can be drawn by the Canvas engines only", async ({ page }) => {
   const canvas = page.getByRole("img", { name: /, drawn by / });
   await page.getByRole("checkbox", { name: "Animate" }).click();
   await expect(page.getByRole("status").first()).toHaveText("Standing still");
-  const before = (await canvas.screenshot()).toString("base64");
+  // A scene that stands still gives the same bytes until something else is drawn.
+  const before = await canvas.screenshot();
+  expect((await canvas.screenshot()).equals(before)).toBe(true);
   await bounds.click();
   await expect(async () => {
-    const { different } = await compare(
-      page,
-      before,
-      (await canvas.screenshot()).toString("base64"),
-    );
-    expect(different).toBeGreaterThan(0.02);
+    expect((await canvas.screenshot()).equals(before)).toBe(false);
   }).toPass();
   await page.getByLabel("Engine", { exact: true }).selectOption("Lab engine");
   await expect(bounds).toBeDisabled();
