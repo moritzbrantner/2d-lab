@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 
-import { Evidence } from "../../components/evidence";
+import { Benchmarks } from "../../components/benchmarks";
 import { recordedRun } from "../../lib/recorded";
 
 export const metadata: Metadata = {
-  title: "Evidence",
+  title: "Benchmarks",
   description: "What keeping geometry on the GPU saves, and GPU times beside Vello.",
 };
 
 export default function Page() {
-  return <Evidence recorded={recordedRun} />;
+  return <Benchmarks recorded={recordedRun} />;
 }

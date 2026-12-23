@@ -20,7 +20,7 @@ const canvas = { engine: "Canvas 2D" };
 const lab = { engine: "Lab engine" };
 const startPage = { heading: "Four ways to draw the same picture", ...map };
 const check = (...pressed: string[]): Shown => ({ heading: "Curves", pressed });
-const evidence = (pressed: string): Shown => ({
+const benchmarks = (pressed: string): Shown => ({
   heading: "What keeping shapes on the GPU saves",
   pressed: [pressed],
 });
@@ -38,9 +38,9 @@ export const addresses: Record<string, Shown> = {
   "/oracle/curves/?with=skia": check("Swipe", "Lab engine and Skia"),
   "/oracle/curves/?view=toggle": check("One at a time", "Lab engine"),
   "/oracle/curves/?view=all": check("All six"),
-  "/evidence/": evidence("Data sent"),
-  "/evidence/?measure=vertices_built": evidence("Triangle corners built"),
-  "/evidence/?measure=draw_calls": evidence("Draw calls"),
+  "/benchmarks/": benchmarks("Data sent"),
+  "/benchmarks/?measure=vertices_built": benchmarks("Triangle corners built"),
+  "/benchmarks/?measure=draw_calls": benchmarks("Draw calls"),
 };
 
 const path = (address: string) => address.split("?")[0]!;
@@ -56,7 +56,7 @@ export type Event =
 export const events: Event[] = [
   { type: "OPEN", link: "Scenes", to: "/" },
   { type: "OPEN", link: "Image checks", to: "/oracle/" },
-  { type: "OPEN", link: "Evidence", to: "/evidence/" },
+  { type: "OPEN", link: "Benchmarks", to: "/benchmarks/" },
   { type: "OPEN", link: "Curves", to: "/oracle/curves/" },
   { type: "SCENE", option: map.scene, to: "/scenarios/retained-map/" },
   { type: "SCENE", option: curves.scene, to: "/scenarios/flat-stories-curves/" },
@@ -66,9 +66,9 @@ export const events: Event[] = [
   { type: "PICK", button: "One at a time", to: "/oracle/curves/?view=toggle" },
   { type: "PICK", button: "All six", to: "/oracle/curves/?view=all" },
   { type: "PICK", button: "Lab engine and Skia", to: "/oracle/curves/?with=skia" },
-  { type: "PICK", button: "Data sent", to: "/evidence/" },
-  { type: "PICK", button: "Triangle corners built", to: "/evidence/?measure=vertices_built" },
-  { type: "PICK", button: "Draw calls", to: "/evidence/?measure=draw_calls" },
+  { type: "PICK", button: "Data sent", to: "/benchmarks/" },
+  { type: "PICK", button: "Triangle corners built", to: "/benchmarks/?measure=vertices_built" },
+  { type: "PICK", button: "Draw calls", to: "/benchmarks/?measure=draw_calls" },
   { type: "BACK" },
   { type: "FORWARD" },
   { type: "RELOAD" },

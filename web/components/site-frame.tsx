@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 const pages = [
   { label: "Scenes", href: "/", under: "/scenarios/" },
   { label: "Image checks", href: "/oracle/", under: "/oracle/" },
-  { label: "Evidence", href: "/evidence/", under: "/stats/" },
+  { label: "Benchmarks", href: "/benchmarks/", under: "/stats/" },
 ];
 
 export function SiteFrame({ children }: { children: ReactNode }) {
@@ -30,6 +30,16 @@ export function SiteFrame({ children }: { children: ReactNode }) {
           label: "ui",
           href: "https://github.com/moritzbrantner/ui",
           description: "Components, theme and this page frame.",
+        },
+        {
+          label: "charts",
+          href: "https://github.com/moritzbrantner/charts",
+          description: "The charts of the benchmarks.",
+        },
+        {
+          label: "tables",
+          href: "https://github.com/moritzbrantner/tables",
+          description: "The tables of counts and measured times.",
         },
         {
           label: "Maps",

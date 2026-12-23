@@ -1,14 +1,7 @@
 "use client";
 
+import { Table, type TableColumnDef } from "@moritzbrantner/tables/table";
 import { Button } from "@moritzbrantner/ui/components/stable/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@moritzbrantner/ui/components/stable/table";
 import {
   Surface,
   SurfaceContent,
@@ -30,7 +23,9 @@ type Outcome = { engine: Engine } & (
   | { error: string }
 );
 
-const rows: [label: string, value: (result: BenchmarkResult) => string][] = [
+type Row = [label: string, value: (result: BenchmarkResult) => string];
+
+const rows: Row[] = [
   ["Middle frame", (result) => formatTime(result.p50Ms)],
   ["Slow frame (95th percentile)", (result) => formatTime(result.p95Ms)],
   ["Average frame", (result) => formatTime(result.averageMs)],
@@ -136,37 +131,28 @@ export function Measurements(props: {
           </p>
         </div>
         {measured.length > 0 ? (
-          <div className="overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Per frame</TableHead>
-                  {measured.map(({ engine: { id, renderer }, detail }) => (
-                    <TableHead key={id} className="text-right">
+          <Table
+            ariaLabel="Measured on this device"
+            columns={[
+              { id: "measure", header: "Per frame", accessor: ([label]) => label, minWidth: 150 },
+              ...measured.map(
+                ({ engine: { id, renderer }, detail, result }): TableColumnDef<Row> => ({
+                  id,
+                  header: (
+                    <>
                       {renderer.name}
-                      {detail ? (
-                        <span className="block text-xs font-normal text-muted-foreground">
-                          {detail}
-                        </span>
-                      ) : null}
-                    </TableHead>
-                  ))}
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rows.map(([label, value]) => (
-                  <TableRow key={label} className="tabular-nums">
-                    <TableCell>{label}</TableCell>
-                    {measured.map(({ engine: { id }, result }) => (
-                      <TableCell key={id} className="text-right">
-                        {value(result)}
-                      </TableCell>
-                    ))}
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
+                      {detail ? <span className="block font-normal">{detail}</span> : null}
+                    </>
+                  ),
+                  align: "end",
+                  accessor: ([, value]) => value(result),
+                }),
+              ),
+            ]}
+            density="compact"
+            rowKey={([label]: Row) => label}
+            rows={rows}
+          />
         ) : null}
         {failed.map(({ engine: { id, renderer }, error }) => (
           <p key={id} className="text-sm">

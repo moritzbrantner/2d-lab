@@ -95,7 +95,7 @@ export function ImageChecks({ listed }: { listed: Listed[] }) {
       </ul>
       <p id="gpu-time" className="text-sm">
         The pictures come from a computer without a graphics card, so they say nothing about speed.{" "}
-        <Link className="underline" href="/evidence/#gpu-time">
+        <Link className="underline" href="/benchmarks/#gpu-time">
           See GPU times
         </Link>
       </p>
@@ -164,7 +164,7 @@ function Meter({ value, limit, digits }: { value: number; limit: number; digits:
       {value.toFixed(digits)}
       <span aria-hidden="true" className="relative mt-0.5 block h-1.5 rounded-sm bg-muted">
         <span
-          className="block h-full rounded-sm bg-(--series-1)"
+          className="block h-full rounded-sm bg-(--charts-series-1)"
           style={{ width: `${Math.min(1, value / scale) * 100}%` }}
         />
         <span
