@@ -7,68 +7,15 @@ use js_sys::Float64Array;
 use wasm_bindgen::prelude::*;
 use web_sys::HtmlCanvasElement;
 
-use crate::build_local_convex_polygon_vertices;
+use crate::{
+    build_local_convex_polygon_vertices,
+    retained::{FRAME_UNIFORM_BYTES, VERTEX_FLOATS, check_visibility, is_drawn},
+};
 
 const INITIAL_VERTEX_BUFFER_SIZE: u64 = 4 * 1024;
-const GPU_VERTEX_SIZE: u64 = 24;
-const FRAME_UNIFORM_SIZE: u64 = 32;
+const GPU_VERTEX_SIZE: u64 = (VERTEX_FLOATS * 4) as u64;
 
-const RETAINED_SHADER: &str = r#"
-struct FrameUniform {
-  affine0: vec4<f32>,
-  affine1: vec4<f32>,
-};
-
-@group(0) @binding(0)
-var<uniform> frame: FrameUniform;
-
-struct VertexInput {
-  @location(0) position: vec2<f32>,
-  @location(1) color: vec4<f32>,
-};
-
-struct VertexOutput {
-  @builtin(position) position: vec4<f32>,
-  @location(0) color: vec4<f32>,
-};
-
-fn srgb_to_linear(value: f32) -> f32 {
-  if value <= 0.04045 {
-    return value / 12.92;
-  }
-  return pow((value + 0.055) / 1.055, 2.4);
-}
-
-@vertex
-fn vs_main(input: VertexInput) -> VertexOutput {
-  let screen_x =
-    frame.affine0.x * input.position.x +
-    frame.affine0.z * input.position.y +
-    frame.affine1.x;
-  let screen_y =
-    frame.affine0.y * input.position.x +
-    frame.affine0.w * input.position.y +
-    frame.affine1.y;
-
-  let clip_x = screen_x / frame.affine1.z * 2.0 - 1.0;
-  let clip_y = 1.0 - screen_y / frame.affine1.w * 2.0;
-
-  var output: VertexOutput;
-  output.position = vec4<f32>(clip_x, clip_y, 0.0, 1.0);
-  output.color = input.color;
-  return output;
-}
-
-@fragment
-fn fs_main(input: VertexOutput) -> @location(0) vec4<f32> {
-  let linear = vec3<f32>(
-    srgb_to_linear(input.color.r),
-    srgb_to_linear(input.color.g),
-    srgb_to_linear(input.color.b)
-  );
-  return vec4<f32>(linear * input.color.a, input.color.a);
-}
-"#;
+const RETAINED_SHADER: &str = include_str!("retained.wgsl");
 
 struct RetainedGeometryChunk {
     vertex_buffer: wgpu::Buffer,
@@ -139,7 +86,9 @@ impl RetainedWgpuPolygonRenderer {
         let height = canvas.height().max(1);
         let mut config = surface
             .get_default_config(&adapter, width, height)
-            .ok_or_else(|| JsValue::from_str("retained wgpu surface has no compatible configuration"))?;
+            .ok_or_else(|| {
+                JsValue::from_str("retained wgpu surface has no compatible configuration")
+            })?;
         if capabilities
             .alpha_modes
             .contains(&wgpu::CompositeAlphaMode::Opaque)
@@ -175,7 +124,7 @@ impl RetainedWgpuPolygonRenderer {
             });
         let frame_uniform_buffer = device.create_buffer(&wgpu::BufferDescriptor {
             label: Some("2d-lab retained frame uniform"),
-            size: FRAME_UNIFORM_SIZE,
+            size: FRAME_UNIFORM_BYTES,
             usage: wgpu::BufferUsages::UNIFORM | wgpu::BufferUsages::COPY_DST,
             mapped_at_creation: false,
         });
@@ -308,9 +257,7 @@ impl RetainedWgpuPolygonRenderer {
 
         let chunk = &mut self.geometry_chunks[chunk_index];
         if required > chunk.vertex_capacity {
-            let capacity = required
-                .next_power_of_two()
-                .max(INITIAL_VERTEX_BUFFER_SIZE);
+            let capacity = required.next_power_of_two().max(INITIAL_VERTEX_BUFFER_SIZE);
             chunk.vertex_buffer = create_vertex_buffer(&self.device, capacity);
             chunk.vertex_capacity = capacity;
         }
@@ -322,7 +269,7 @@ impl RetainedWgpuPolygonRenderer {
         }
         let upload_ms = now_ms() - upload_start;
 
-        chunk.vertex_count = (vertices.len() / 6) as u32;
+        chunk.vertex_count = (vertices.len() / VERTEX_FLOATS) as u32;
         chunk.vertex_bytes = required;
 
         Ok(Float64Array::new_from_slice(&[
@@ -363,13 +310,8 @@ impl RetainedWgpuPolygonRenderer {
                 "retained wgpu background must contain finite RGBA in [0, 1]",
             ));
         }
-        if visible_chunks.len() != self.geometry_chunks.len()
-            || visible_chunks.iter().any(|visible| *visible > 1)
-        {
-            return Err(JsValue::from_str(
-                "retained wgpu visibility must contain one 0/1 flag per geometry chunk",
-            ));
-        }
+        check_visibility(self.geometry_chunks.len(), visible_chunks)
+            .map_err(|message| JsValue::from_str(&message))?;
 
         self.resize(width, height);
 
@@ -399,7 +341,7 @@ impl RetainedWgpuPolygonRenderer {
             .geometry_chunks
             .iter()
             .zip(visible_chunks)
-            .filter(|(chunk, visible)| chunk.vertex_count > 0 && **visible != 0)
+            .filter(|(chunk, visible)| is_drawn(chunk.vertex_count, **visible))
             .count() as u32;
 
         let render_start = now_ms();
@@ -408,21 +350,23 @@ impl RetainedWgpuPolygonRenderer {
                 upload_ms,
                 now_ms() - render_start,
                 0.0,
-                FRAME_UNIFORM_SIZE as f64,
+                FRAME_UNIFORM_BYTES as f64,
                 total_vertex_count as f64,
             ]));
         };
 
-        let view = surface_frame.texture.create_view(&wgpu::TextureViewDescriptor {
-            label: Some("2d-lab retained sRGB surface view"),
-            format: Some(self.surface_view_format),
-            ..Default::default()
-        });
-        let mut encoder =
-            self.device
-                .create_command_encoder(&wgpu::CommandEncoderDescriptor {
-                    label: Some("2d-lab retained command encoder"),
-                });
+        let view = surface_frame
+            .texture
+            .create_view(&wgpu::TextureViewDescriptor {
+                label: Some("2d-lab retained sRGB surface view"),
+                format: Some(self.surface_view_format),
+                ..Default::default()
+            });
+        let mut encoder = self
+            .device
+            .create_command_encoder(&wgpu::CommandEncoderDescriptor {
+                label: Some("2d-lab retained command encoder"),
+            });
         let color_attachments = [Some(wgpu::RenderPassColorAttachment {
             view: &view,
             depth_slice: None,
@@ -451,7 +395,7 @@ impl RetainedWgpuPolygonRenderer {
                 pass.set_pipeline(&self.pipeline);
                 pass.set_bind_group(0, &self.frame_bind_group, &[]);
                 for (chunk, visible) in self.geometry_chunks.iter().zip(visible_chunks) {
-                    if *visible == 0 || chunk.vertex_count == 0 {
+                    if !is_drawn(chunk.vertex_count, *visible) {
                         continue;
                     }
                     pass.set_vertex_buffer(0, chunk.vertex_buffer.slice(..chunk.vertex_bytes));
@@ -468,7 +412,7 @@ impl RetainedWgpuPolygonRenderer {
             upload_ms,
             render_ms,
             f64::from(draw_calls),
-            FRAME_UNIFORM_SIZE as f64,
+            FRAME_UNIFORM_BYTES as f64,
             total_vertex_count as f64,
         ]))
     }
@@ -489,8 +433,9 @@ impl RetainedWgpuPolygonRenderer {
         use wgpu::CurrentSurfaceTexture;
 
         match self.surface.get_current_texture() {
-            CurrentSurfaceTexture::Success(frame)
-            | CurrentSurfaceTexture::Suboptimal(frame) => Ok(Some(frame)),
+            CurrentSurfaceTexture::Success(frame) | CurrentSurfaceTexture::Suboptimal(frame) => {
+                Ok(Some(frame))
+            }
             CurrentSurfaceTexture::Timeout | CurrentSurfaceTexture::Occluded => Ok(None),
             CurrentSurfaceTexture::Outdated | CurrentSurfaceTexture::Lost => {
                 self.surface.configure(&self.device, &self.config);

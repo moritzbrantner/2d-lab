@@ -1,0 +1,128 @@
+[
+  {
+    "scenario": "retained-map",
+    "strategy": "rebuild",
+    "frames": 90,
+    "shapes": 57600,
+    "vertices_built": 345600,
+    "uploaded_bytes": 14745600,
+    "draw_calls": 90
+  },
+  {
+    "scenario": "retained-map",
+    "strategy": "one-buffer",
+    "frames": 90,
+    "shapes": 57600,
+    "vertices_built": 3840,
+    "uploaded_bytes": 95040,
+    "draw_calls": 90
+  },
+  {
+    "scenario": "retained-map-churn",
+    "strategy": "rebuild",
+    "frames": 90,
+    "shapes": 57600,
+    "vertices_built": 345600,
+    "uploaded_bytes": 14745600,
+    "draw_calls": 90
+  },
+  {
+    "scenario": "retained-map-churn",
+    "strategy": "one-buffer",
+    "frames": 90,
+    "shapes": 57600,
+    "vertices_built": 34560,
+    "uploaded_bytes": 832320,
+    "draw_calls": 90
+  },
+  {
+    "scenario": "retained-map-churn",
+    "strategy": "parts",
+    "frames": 90,
+    "shapes": 57600,
+    "vertices_built": 5376,
+    "uploaded_bytes": 131904,
+    "draw_calls": 1800
+  },
+  {
+    "scenario": "retained-map-culling",
+    "strategy": "rebuild",
+    "frames": 90,
+    "shapes": 230400,
+    "vertices_built": 1382400,
+    "uploaded_bytes": 58982400,
+    "draw_calls": 90
+  },
+  {
+    "scenario": "retained-map-culling",
+    "strategy": "one-buffer",
+    "frames": 90,
+    "shapes": 230400,
+    "vertices_built": 15360,
+    "uploaded_bytes": 371520,
+    "draw_calls": 90
+  },
+  {
+    "scenario": "retained-map-culling",
+    "strategy": "parts",
+    "frames": 90,
+    "shapes": 230400,
+    "vertices_built": 15360,
+    "uploaded_bytes": 371520,
+    "draw_calls": 3600
+  },
+  {
+    "scenario": "retained-map-culling",
+    "strategy": "visible-parts",
+    "frames": 90,
+    "shapes": 230400,
+    "vertices_built": 15360,
+    "uploaded_bytes": 371520,
+    "draw_calls": 1882
+  },
+  {
+    "scenario": "maps-e2e-style",
+    "strategy": "rebuild",
+    "frames": 90,
+    "shapes": 1170,
+    "vertices_built": 134730,
+    "uploaded_bytes": 5575680,
+    "draw_calls": 90
+  },
+  {
+    "scenario": "flat-stories-curves",
+    "strategy": "rebuild",
+    "frames": 90,
+    "shapes": 6480,
+    "vertices_built": 602640,
+    "uploaded_bytes": 23120640,
+    "draw_calls": 90
+  },
+  {
+    "scenario": "vector-animation",
+    "strategy": "rebuild",
+    "frames": 90,
+    "shapes": 24300,
+    "vertices_built": 1385100,
+    "uploaded_bytes": 52747200,
+    "draw_calls": 90
+  },
+  {
+    "scenario": "filled-polygons",
+    "strategy": "rebuild",
+    "frames": 90,
+    "shapes": 45360,
+    "vertices_built": 272160,
+    "uploaded_bytes": 11612160,
+    "draw_calls": 90
+  },
+  {
+    "scenario": "map-like",
+    "strategy": "rebuild",
+    "frames": 90,
+    "shapes": 56160,
+    "vertices_built": 2965434,
+    "uploaded_bytes": 112677152,
+    "draw_calls": 90
+  }
+]

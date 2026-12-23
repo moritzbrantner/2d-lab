@@ -5,13 +5,15 @@
 //! triangle mesh with Canvas caps, joins and miter limit. `mesh.rs` merges it into anti-aliased
 //! convex pieces.
 
+use std::collections::{BTreeMap, HashMap};
+
 use lyon_tessellation::{
     BuffersBuilder, FillOptions, FillRule, FillTessellator, FillVertex, LineCap, LineJoin,
     StrokeOptions, StrokeTessellator, StrokeVertex, VertexBuffers, math::Point, path::Path,
 };
 
 use crate::{
-    CoveragePolygons,
+    CoveragePolygons, corners,
     mesh::{MeshScratch, append_mesh},
 };
 
@@ -116,16 +118,41 @@ pub(crate) fn append_stroke(
         })
         .with_miter_limit(lyon_miter_limit(style.miter_limit))
         .with_tolerance(STROKE_TOLERANCE / scale);
-    s.tessellator
-        .get_or_insert_with(StrokeTessellator::new)
-        .tessellate_path(
-            path,
-            &options,
-            &mut BuffersBuilder::new(&mut s.mesh, |vertex: StrokeVertex| vertex.position()),
-        )
-        .map_err(|error| format!("stroke tessellation failed: {error:?}"))?;
-    if color[3] < 1.0 {
-        union_mesh(s)?;
+    let mut stroke = |path: &Path, options: &StrokeOptions| {
+        s.tessellator
+            .get_or_insert_with(StrokeTessellator::new)
+            .tessellate_path(
+                path,
+                options,
+                &mut BuffersBuilder::new(&mut s.mesh, |vertex: StrokeVertex| vertex.position()),
+            )
+            .map_err(|error| format!("stroke tessellation failed: {error:?}"))
+    };
+    let cut = corners::cut(path, style, options.tolerance);
+    if let Some(cut) = &cut {
+        let cap = |keep: bool, cap: LineCap| if keep { cap } else { LineCap::Butt };
+        let last = cut.runs.len() - 1;
+        for (index, run) in cut.runs.iter().enumerate() {
+            let options = options
+                .with_start_cap(cap(cut.open && index == 0, options.start_cap))
+                .with_end_cap(cap(cut.open && index == last, options.end_cap));
+            stroke(run, &options)?;
+        }
+        for corner in &cut.corners {
+            add_fan(&mut s.mesh, &corner.outside(style, options.tolerance));
+        }
+    } else {
+        stroke(path, &options)?;
+    }
+    if color[3] < 1.0 || cut.is_some() {
+        // The parts of a cut stroke share many edges, which the fill tessellator handles badly as
+        // separate triangles.
+        let shape = if cut.is_some() {
+            mesh_outline(&s.mesh)
+        } else {
+            mesh_triangles(&s.mesh)
+        };
+        fill_union(s, &shape)?;
     }
     append_mesh(
         output,
@@ -139,16 +166,39 @@ pub(crate) fn append_stroke(
     )
 }
 
-/// Replaces the stroke mesh with its union (#61). lyon does not resolve a stroke's
-/// self-intersections: where the path crosses or folds over itself (a loop, a figure-eight, a sharp
-/// hairpin) its triangles overlap and a translucent paint would blend twice. Canvas, Vello and
-/// Skia stroke with nonzero coverage, so the triangles, all wound the same way, are filled again
-/// with lyon's fill tessellator under the nonzero rule, which tiles every covered point once.
-/// An opaque paint looks the same either way and keeps the stroke mesh.
-fn union_mesh(s: &mut StrokeScratch) -> Result<(), String> {
+fn add_fan(mesh: &mut VertexBuffers<Point, u32>, polygon: &[Point]) {
+    let first = mesh.vertices.len() as u32;
+    mesh.vertices.extend_from_slice(polygon);
+    for next in 2..polygon.len() as u32 {
+        mesh.indices
+            .extend_from_slice(&[first, first + next - 1, first + next]);
+    }
+}
+
+/// Replaces the stroke mesh with the union of its triangles, given as `shape` (#61). lyon does not
+/// resolve a stroke's self-intersections: where the path crosses or folds over itself (a loop, a
+/// figure-eight, a sharp hairpin) its triangles overlap and a translucent paint would blend twice.
+/// Canvas, Vello and Skia stroke with nonzero coverage, so the mesh is filled again with lyon's
+/// fill tessellator under the nonzero rule, which tiles every covered point once. An opaque paint
+/// looks the same either way and keeps the stroke mesh.
+fn fill_union(s: &mut StrokeScratch, shape: &Path) -> Result<(), String> {
+    s.mesh.vertices.clear();
+    s.mesh.indices.clear();
+    s.fill
+        .get_or_insert_with(FillTessellator::new)
+        .tessellate_path(
+            shape,
+            &FillOptions::default().with_fill_rule(FillRule::NonZero),
+            &mut BuffersBuilder::new(&mut s.mesh, |vertex: FillVertex| vertex.position()),
+        )
+        .map_err(|error| format!("stroke union failed: {error:?}"))
+}
+
+/// Every triangle as its own loop, all wound the same way.
+fn mesh_triangles(mesh: &VertexBuffers<Point, u32>) -> Path {
     let mut builder = Path::builder();
-    for triangle in s.mesh.indices.as_chunks::<3>().0 {
-        let [a, b, c] = triangle.map(|index| s.mesh.vertices[index as usize]);
+    for triangle in mesh.indices.as_chunks::<3>().0 {
+        let [a, b, c] = triangle.map(|index| mesh.vertices[index as usize]);
         let area = (b - a).cross(c - a);
         if area == 0.0 {
             continue;
@@ -159,17 +209,71 @@ fn union_mesh(s: &mut StrokeScratch) -> Result<(), String> {
         builder.line_to(c);
         builder.end(true);
     }
-    let triangles = builder.build();
-    s.mesh.vertices.clear();
-    s.mesh.indices.clear();
-    s.fill
-        .get_or_insert_with(FillTessellator::new)
-        .tessellate_path(
-            &triangles,
-            &FillOptions::default().with_fill_rule(FillRule::NonZero),
-            &mut BuffersBuilder::new(&mut s.mesh, |vertex: FillVertex| vertex.position()),
-        )
-        .map_err(|error| format!("stroke union failed: {error:?}"))
+    builder.build()
+}
+
+/// The mesh's boundary as closed loops with the same winding number everywhere as its triangles,
+/// all wound the same way. An edge between two triangles runs once in each direction and cancels
+/// out.
+fn mesh_outline(mesh: &VertexBuffers<Point, u32>) -> Path {
+    let mut points: Vec<Point> = Vec::new();
+    let mut known: HashMap<(u32, u32), u32> = HashMap::new();
+    let ids: Vec<u32> = mesh
+        .vertices
+        .iter()
+        .map(|vertex| {
+            // Adding 0 turns -0 into 0, so equal positions have equal bits.
+            let key = ((vertex.x + 0.0).to_bits(), (vertex.y + 0.0).to_bits());
+            *known.entry(key).or_insert_with(|| {
+                points.push(*vertex);
+                points.len() as u32 - 1
+            })
+        })
+        .collect();
+
+    // How often each edge runs from its lower to its higher vertex, minus the other direction.
+    // Ordered maps keep the result the same on every run.
+    let mut edges: BTreeMap<(u32, u32), i32> = BTreeMap::new();
+    for triangle in mesh.indices.as_chunks::<3>().0 {
+        let [a, b, c] = triangle.map(|index| ids[index as usize]);
+        let [pa, pb, pc] = [a, b, c].map(|id| points[id as usize]);
+        let area = (pb - pa).cross(pc - pa);
+        if area == 0.0 {
+            continue;
+        }
+        let (b, c) = if area > 0.0 { (b, c) } else { (c, b) };
+        for (from, to) in [(a, b), (b, c), (c, a)] {
+            *edges.entry((from.min(to), from.max(to))).or_default() +=
+                if from < to { 1 } else { -1 };
+        }
+    }
+    let mut leaving: BTreeMap<u32, Vec<u32>> = BTreeMap::new();
+    for ((low, high), count) in edges {
+        let (from, to) = if count > 0 { (low, high) } else { (high, low) };
+        for _ in 0..count.unsigned_abs() {
+            leaving.entry(from).or_default().push(to);
+        }
+    }
+
+    // As many edges leave a vertex as arrive, so every walk ends where it began.
+    let mut outline = Path::builder();
+    while let Some((&start, _)) = leaving.first_key_value() {
+        outline.begin(points[start as usize]);
+        let mut at = start;
+        while let Some(next) = leaving.get_mut(&at) {
+            let to = next.pop().expect("empty vertices are removed");
+            if next.is_empty() {
+                leaving.remove(&at);
+            }
+            if to == start {
+                break;
+            }
+            outline.line_to(points[to as usize]);
+            at = to;
+        }
+        outline.end(true);
+    }
+    outline.build()
 }
 
 /// lyon 1.0 bevels a miter join when its join-point-to-tip length exceeds `limit × width`, half
@@ -233,16 +337,15 @@ mod tests {
 
     #[test]
     fn a_translucent_self_crossing_stroke_covers_its_crossing_once() {
-        // An open "X" crossing itself at (50, 50), and a sharp hairpin whose arms overlap.
+        // An open "X" crossing itself at (50, 50) keeps lyon's overlapping mesh while opaque. A
+        // sharp hairpin whose arms overlap is cut at its corner and united for any paint.
         let cross = [10.0, 10.0, 90.0, 90.0, 90.0, 10.0, 10.0, 90.0];
         let hairpin = [5.0, 40.0, 35.0, 42.0, 5.0, 44.0];
-        for (points, x, y) in [(&cross[..], 50.1, 50.2), (&hairpin[..], 20.1, 42.2)] {
+        for (points, x, y, opaque_pieces) in
+            [(&cross[..], 50.1, 50.2, 2), (&hairpin[..], 20.1, 42.2, 1)]
+        {
             let opaque = stroke(points, false, canvas(6.0));
-            assert_eq!(
-                pieces_covering(&opaque, x, y),
-                2,
-                "lyon's stroke mesh overlaps"
-            );
+            assert_eq!(pieces_covering(&opaque, x, y), opaque_pieces);
             let translucent = stroke_with_alpha(points, false, canvas(6.0), 0.5);
             assert_eq!(pieces_covering(&translucent, x, y), 1);
         }

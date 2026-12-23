@@ -4,19 +4,23 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
+
+env:
+  PERFORMANCE_EVIDENCE_REV: d1ac2e4ee95196787e36982705a6a5b1a2099ffc
 
 jobs:
   # The required check: green only when every job below is.
   merge-ready:
     name: merge-ready
     if: always()
-    needs: [validate, oracle]
+    needs: [validate, oracle, site]
     runs-on: ubuntu-latest
     steps:
-      - name: Require validate and the oracle gate
+      - name: Require every job
         env:
           RESULTS: ${{ join(needs.*.result, ' ') }}
         run: |
@@ -65,27 +69,25 @@ jobs:
         run: cargo test --release --locked
 
       - name: Oracle gate (FLIP vs Vello and Skia; GPU time advisory on lavapipe)
-        run: |
-          bun install --frozen-lockfile
-          bun run oracle --frames 5
+        run: bash scripts/oracle.sh --frames 5
 
-      # The report site (oracle/site/ + this run + the committed local GPU run). Pages publishes
-      # this artifact from main at /2d-lab/oracle/.
-      - name: Oracle report site
+      # The deploy job publishes this folder with the site at /2d-lab/oracle/.
+      - name: Collect pictures and report
         if: always()
-        run: bash scripts/build-oracle-site.sh target/oracle target/oracle-site
+        run: bash scripts/pack-oracle-run.sh target/oracle-run
 
       - name: Upload oracle report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: oracle-report
-          path: target/oracle-site
+          path: target/oracle-run
           retention-days: 14
 
   validate:
     name: validate
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -95,6 +97,8 @@ jobs:
           installer-version: 2.35.2
           enable-kvm: false
 
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+
       - name: Validate in Nix shell
         run: |
           nix develop --command bash -lc '
@@ -102,15 +106,108 @@ jobs:
             bun --version
             wasm-pack --version
             cargo --version
-            bun install --frozen-lockfile
-            bun run typecheck
-            bun run test
+            rustup component add rustfmt clippy
+            cargo fmt --all -- --check
+            cargo clippy --workspace --all-targets --locked -- -D warnings
             cargo test --workspace --locked
             cargo check --workspace --target wasm32-unknown-unknown --locked
-            # PRs prove the Nix release build. On main, Pages builds and
-            # publishes the exact release instead of compiling it twice.
-            if [[ "${{ github.event_name }}" == "pull_request" ]]; then
-              bun run build:wasm
-              bun run build
-            fi
+            bash scripts/build-wasm.sh
+            cd web
+            bun install --frozen-lockfile
+            bun run check
           '
+
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+
+      - name: Compare frame costs with the committed results
+        working-directory: web
+        run: bun run costs check
+
+      - name: Write and validate performance evidence
+        working-directory: web
+        run: |
+          bun run costs evidence "$RUNNER_TEMP/evidence"
+          pipx run check-jsonschema==0.40.0 \
+            --schemafile "https://raw.githubusercontent.com/moritzbrantner/performance-evidence/$PERFORMANCE_EVIDENCE_REV/schema/performance-evidence.schema.json" \
+            "$RUNNER_TEMP"/evidence/*.json
+
+  site:
+    name: ${{ matrix.tests }} on ${{ matrix.device }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        device: [desktop, phone]
+        tests: [site, journeys]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install the stable toolchain
+        uses: dtolnay/rust-toolchain@b725eda525362e7cf34af9a7243cac1e3f01a7ec # stable
+        with:
+          toolchain: stable
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          shared-key: wasm
+      - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2
+        with:
+          bun-version: latest
+      - name: Install wasm-pack
+        run: bash scripts/install-wasm-pack-ci.sh
+      - name: Build WebAssembly
+        run: bash scripts/build-wasm.sh
+      - name: Build the site
+        working-directory: web
+        run: |
+          bun install --frozen-lockfile
+          bun run build
+      - name: Test in a browser with software WebGPU
+        working-directory: web
+        run: |
+          bunx playwright install --with-deps chromium
+          bun run test:browser --project=${{ matrix.device }} ${{ matrix.tests }}.spec
+      - name: Keep the tested site for the deployment
+        if: ${{ matrix.device == 'desktop' && matrix.tests == 'site' && github.ref == 'refs/heads/main' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: site
+          path: web/out
+          retention-days: 1
+
+  # Publishes the site that was tested together with the pictures of the same commit.
+  deploy:
+    name: Deploy Pages
+    needs: merge-ready
+    if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - name: Download the site
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: site
+          path: out
+      - name: Add the image checks
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: oracle-report
+          path: out/oracle
+      - uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6
+      - uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5
+        with:
+          path: out
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5

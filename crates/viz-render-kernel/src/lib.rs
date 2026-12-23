@@ -17,7 +17,11 @@ pub mod vello_scene;
 #[cfg(any(all(target_arch = "wasm32", target_os = "unknown"), feature = "native"))]
 pub use {vello_gpu, wgpu};
 
+mod corners;
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+mod frame_costs;
 mod mesh;
+pub mod retained;
 pub mod stroke;
 
 use lyon_tessellation::{
@@ -90,6 +94,11 @@ impl CoveragePolygons {
     pub fn vertex_count(&self) -> usize {
         self.vertices.len() / GPU_VERTEX_FLOATS
     }
+
+    /// Bytes one frame of this geometry writes to the GPU.
+    pub fn upload_bytes(&self) -> u64 {
+        (size_of_val(&self.vertices[..]) + size_of_val(&self.edges[..])) as u64
+    }
 }
 
 /// `flags` bit: the path is closed.
@@ -111,7 +120,7 @@ pub const VERB_CUBIC: u32 = 1;
 pub const FILL_TOLERANCE: f32 = 0.25;
 
 /// One packed frame for the custom path (`packPolygonFrame` in
-/// `src/renderers/wgpu-polygon-frame.ts`): the same arrays as the Vello frame, minus background.
+/// `web/lab/renderers/wgpu-polygon-frame.ts`): the same arrays as the Vello frame, minus background.
 #[derive(Clone, Copy)]
 pub struct PolygonFrame<'a> {
     pub points: &'a [f32],
@@ -607,7 +616,7 @@ pub fn build_local_convex_polygon_vertices(
 }
 
 fn validate_polygon_arrays(points: &[f32], spans: &[u32], colors: &[f32]) -> Result<(), String> {
-    if spans.len() % 2 != 0 {
+    if !spans.len().is_multiple_of(2) {
         return Err("spans must contain start/length pairs".into());
     }
     let command_count = spans.len() / 2;
@@ -637,7 +646,11 @@ fn validated_span(
     let start = spans[command_index * 2] as usize;
     let len = spans[command_index * 2 + 1] as usize;
     let min_len = if polygon { 6 } else { 4 };
-    if start % 2 != 0 || len % 2 != 0 || len < min_len || start + len > points.len() {
+    if !start.is_multiple_of(2)
+        || !len.is_multiple_of(2)
+        || len < min_len
+        || start + len > points.len()
+    {
         return Err(format!(
             "command {command_index} has an invalid polygon span"
         ));

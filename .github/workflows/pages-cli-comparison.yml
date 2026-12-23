@@ -41,7 +41,7 @@ jobs:
           set -euo pipefail
           wasm-pack --version
           bash scripts/build-wasm.sh
-          test -s public/wasm/viz_render_kernel_bg.wasm
+          test -s web/wasm/viz_render_kernel_bg.wasm
       - name: Record experimental sample
         if: always()
         env:

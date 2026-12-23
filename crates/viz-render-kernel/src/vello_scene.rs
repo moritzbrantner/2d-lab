@@ -1,5 +1,5 @@
 //! Target-independent Vello adapter: encodes one packed 2d-lab frame (`packVelloFrame` in
-//! `src/renderers/vello-frame.ts`) into a `vello_gpu::Scene`. The browser renderer and the oracle
+//! `web/lab/renderers/vello-frame.ts`) into a `vello_gpu::Scene`. The browser renderer and the oracle
 //! share it, so the oracle measures the same adapter the lab runs.
 
 use vello_gpu::{

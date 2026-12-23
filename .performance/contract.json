@@ -1,0 +1,298 @@
+{
+  "schemaVersion": 2,
+  "suite": "2d-lab/frame-costs",
+  "description": "What each scenario costs the custom engine over its 90 benchmark frames, counted by running the engine's own Rust geometry code without a GPU. GPU and CPU times stay informational.",
+  "scenarios": [
+    {
+      "id": "retained-map",
+      "kind": "common",
+      "description": "90 frames of web/lab/scenes/retained-map.ts with every way to keep geometry that the scene supports: rebuild, one-buffer.",
+      "dimensions": {
+        "frames": 90,
+        "shapes": 57600,
+        "strategies": 2
+      },
+      "correctnessEvidence": [
+        "the native oracle compares the same geometry with Skia and Vello",
+        "property tests compare kept geometry with a fresh upload"
+      ],
+      "metrics": [
+        {
+          "name": "vertices_built",
+          "unit": "count",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        },
+        {
+          "name": "uploaded_bytes",
+          "unit": "bytes",
+          "direction": "lower",
+          "signal": "size",
+          "blocking": true
+        },
+        {
+          "name": "draw_calls",
+          "unit": "count",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        }
+      ]
+    },
+    {
+      "id": "retained-map-churn",
+      "kind": "common",
+      "description": "90 frames of web/lab/scenes/retained-map-churn.ts with every way to keep geometry that the scene supports: rebuild, one-buffer, parts.",
+      "dimensions": {
+        "frames": 90,
+        "shapes": 57600,
+        "strategies": 3
+      },
+      "correctnessEvidence": [
+        "the native oracle compares the same geometry with Skia and Vello",
+        "property tests compare kept geometry with a fresh upload"
+      ],
+      "metrics": [
+        {
+          "name": "vertices_built",
+          "unit": "count",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        },
+        {
+          "name": "uploaded_bytes",
+          "unit": "bytes",
+          "direction": "lower",
+          "signal": "size",
+          "blocking": true
+        },
+        {
+          "name": "draw_calls",
+          "unit": "count",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        }
+      ]
+    },
+    {
+      "id": "retained-map-culling",
+      "kind": "common",
+      "description": "90 frames of web/lab/scenes/retained-map-culling.ts with every way to keep geometry that the scene supports: rebuild, one-buffer, parts, visible-parts.",
+      "dimensions": {
+        "frames": 90,
+        "shapes": 230400,
+        "strategies": 4
+      },
+      "correctnessEvidence": [
+        "the native oracle compares the same geometry with Skia and Vello",
+        "property tests compare kept geometry with a fresh upload"
+      ],
+      "metrics": [
+        {
+          "name": "vertices_built",
+          "unit": "count",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        },
+        {
+          "name": "uploaded_bytes",
+          "unit": "bytes",
+          "direction": "lower",
+          "signal": "size",
+          "blocking": true
+        },
+        {
+          "name": "draw_calls",
+          "unit": "count",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        }
+      ]
+    },
+    {
+      "id": "maps-e2e-style",
+      "kind": "common",
+      "description": "90 frames of web/lab/scenes/maps-e2e-style.ts with every way to keep geometry that the scene supports: rebuild.",
+      "dimensions": {
+        "frames": 90,
+        "shapes": 1170,
+        "strategies": 1
+      },
+      "correctnessEvidence": [
+        "the native oracle compares the same geometry with Skia and Vello"
+      ],
+      "metrics": [
+        {
+          "name": "vertices_built",
+          "unit": "count",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        },
+        {
+          "name": "uploaded_bytes",
+          "unit": "bytes",
+          "direction": "lower",
+          "signal": "size",
+          "blocking": true
+        },
+        {
+          "name": "draw_calls",
+          "unit": "count",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        }
+      ]
+    },
+    {
+      "id": "flat-stories-curves",
+      "kind": "common",
+      "description": "90 frames of web/lab/scenes/flat-stories-curves.ts with every way to keep geometry that the scene supports: rebuild.",
+      "dimensions": {
+        "frames": 90,
+        "shapes": 6480,
+        "strategies": 1
+      },
+      "correctnessEvidence": [
+        "the native oracle compares the same geometry with Skia and Vello"
+      ],
+      "metrics": [
+        {
+          "name": "vertices_built",
+          "unit": "count",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        },
+        {
+          "name": "uploaded_bytes",
+          "unit": "bytes",
+          "direction": "lower",
+          "signal": "size",
+          "blocking": true
+        },
+        {
+          "name": "draw_calls",
+          "unit": "count",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        }
+      ]
+    },
+    {
+      "id": "vector-animation",
+      "kind": "common",
+      "description": "90 frames of web/lab/scenes/vector-animation.ts with every way to keep geometry that the scene supports: rebuild.",
+      "dimensions": {
+        "frames": 90,
+        "shapes": 24300,
+        "strategies": 1
+      },
+      "correctnessEvidence": [
+        "the native oracle compares the same geometry with Skia and Vello"
+      ],
+      "metrics": [
+        {
+          "name": "vertices_built",
+          "unit": "count",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        },
+        {
+          "name": "uploaded_bytes",
+          "unit": "bytes",
+          "direction": "lower",
+          "signal": "size",
+          "blocking": true
+        },
+        {
+          "name": "draw_calls",
+          "unit": "count",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        }
+      ]
+    },
+    {
+      "id": "filled-polygons",
+      "kind": "common",
+      "description": "90 frames of web/lab/scenes/filled-polygons.ts with every way to keep geometry that the scene supports: rebuild.",
+      "dimensions": {
+        "frames": 90,
+        "shapes": 45360,
+        "strategies": 1
+      },
+      "correctnessEvidence": [
+        "the native oracle compares the same geometry with Skia and Vello"
+      ],
+      "metrics": [
+        {
+          "name": "vertices_built",
+          "unit": "count",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        },
+        {
+          "name": "uploaded_bytes",
+          "unit": "bytes",
+          "direction": "lower",
+          "signal": "size",
+          "blocking": true
+        },
+        {
+          "name": "draw_calls",
+          "unit": "count",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        }
+      ]
+    },
+    {
+      "id": "map-like",
+      "kind": "common",
+      "description": "90 frames of web/lab/scenes/map-like.ts with every way to keep geometry that the scene supports: rebuild.",
+      "dimensions": {
+        "frames": 90,
+        "shapes": 56160,
+        "strategies": 1
+      },
+      "correctnessEvidence": [
+        "the native oracle compares the same geometry with Skia and Vello"
+      ],
+      "metrics": [
+        {
+          "name": "vertices_built",
+          "unit": "count",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        },
+        {
+          "name": "uploaded_bytes",
+          "unit": "bytes",
+          "direction": "lower",
+          "signal": "size",
+          "blocking": true
+        },
+        {
+          "name": "draw_calls",
+          "unit": "count",
+          "direction": "lower",
+          "signal": "operation-count",
+          "blocking": true
+        }
+      ]
+    }
+  ]
+}
