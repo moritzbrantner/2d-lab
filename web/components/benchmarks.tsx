@@ -204,7 +204,7 @@ function GpuTimes({ recorded }: { recorded: Report }) {
         </SurfaceDescription>
       </SurfaceHeader>
       <SurfaceContent className="grid gap-4">
-        <div className="grid gap-4 lg:grid-cols-2 lg:gap-x-8">
+        <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
           {timed.map((check) => (
             <section key={check.name} className="grid gap-1">
               <h3 className="text-sm font-medium">{titleOf(check.name)}</h3>
