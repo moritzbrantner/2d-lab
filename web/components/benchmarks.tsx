@@ -168,12 +168,14 @@ const timeColumns: TableColumnDef<Check>[] = [
     id,
     header: label,
     align: "end",
+    cellClassName: "whitespace-nowrap",
     accessor: (check) => (check[key] === null ? notMeasured : microseconds(check[key], 1)),
   })),
   {
     id: "ratio",
     header: "Lab engine to Vello",
     align: "end",
+    cellClassName: "whitespace-nowrap",
     accessor: ({ gpu_ratio }) =>
       gpu_ratio === null ? notMeasured : `${gpu_ratio.toFixed(2)} times`,
   },
@@ -181,6 +183,7 @@ const timeColumns: TableColumnDef<Check>[] = [
     id: "skia",
     header: "Skia, on the processor",
     align: "end",
+    cellClassName: "whitespace-nowrap",
     accessor: ({ skia_cpu_ms }) =>
       skia_cpu_ms === null ? notMeasured : microseconds(skia_cpu_ms, 0),
   },
@@ -264,6 +267,7 @@ const countColumns: TableColumnDef<FrameCosts>[] = [
     id,
     header: label,
     align: "end",
+    cellClassName: "whitespace-nowrap",
     accessor: (row) => format(id, row[id]),
   })),
 ];

@@ -145,6 +145,7 @@ export function Measurements(props: {
                     </>
                   ),
                   align: "end",
+                  cellClassName: "whitespace-nowrap",
                   accessor: ([, value]) => value(result),
                 }),
               ),
