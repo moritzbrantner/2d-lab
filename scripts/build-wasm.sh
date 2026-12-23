@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-rm -rf public/wasm
-mkdir -p public/wasm
+rm -rf web/wasm
+mkdir -p web/wasm
 
 wasm-pack build crates/viz-render-kernel \
   --release \
   --target web \
-  --out-dir ../../public/wasm \
+  --out-dir ../../web/wasm \
   --out-name viz_render_kernel
 
-rm -f public/wasm/package.json
+rm -f web/wasm/package.json

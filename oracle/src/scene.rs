@@ -1,4 +1,4 @@
-//! One exported oracle scene (`src/oracle/scenarios.ts` → `scripts/export-oracle-scenes.ts`).
+//! One exported oracle scene (`web/lab/oracle/scenarios.ts` → `web/scripts/export-oracle-scenes.ts`).
 
 use std::path::Path;
 

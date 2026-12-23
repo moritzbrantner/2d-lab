@@ -17,7 +17,10 @@ pub mod vello_scene;
 #[cfg(any(all(target_arch = "wasm32", target_os = "unknown"), feature = "native"))]
 pub use {vello_gpu, wgpu};
 
+#[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
+mod frame_costs;
 mod mesh;
+pub mod retained;
 pub mod stroke;
 
 use lyon_tessellation::{
@@ -90,6 +93,11 @@ impl CoveragePolygons {
     pub fn vertex_count(&self) -> usize {
         self.vertices.len() / GPU_VERTEX_FLOATS
     }
+
+    /// Bytes one frame of this geometry writes to the GPU.
+    pub fn upload_bytes(&self) -> u64 {
+        (size_of_val(&self.vertices[..]) + size_of_val(&self.edges[..])) as u64
+    }
 }
 
 /// `flags` bit: the path is closed.
@@ -111,7 +119,7 @@ pub const VERB_CUBIC: u32 = 1;
 pub const FILL_TOLERANCE: f32 = 0.25;
 
 /// One packed frame for the custom path (`packPolygonFrame` in
-/// `src/renderers/wgpu-polygon-frame.ts`): the same arrays as the Vello frame, minus background.
+/// `web/lab/renderers/wgpu-polygon-frame.ts`): the same arrays as the Vello frame, minus background.
 #[derive(Clone, Copy)]
 pub struct PolygonFrame<'a> {
     pub points: &'a [f32],
