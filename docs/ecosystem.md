@@ -54,7 +54,7 @@ The source pin is provenance, not a source dependency. Normal CI and Pages build
 
 ## Evidence rule
 
-- Exact counts of the custom engine live in `.performance/results.json`, are reproduced by CI and are drawn on `/evidence/`.
+- Exact counts of the custom engine live in `.performance/results.json`, are reproduced by CI and are drawn on `/benchmarks/`.
 - GPU times come from a committed run on real hardware (`docs/oracle-local-gpu.json`) and name the device, date and commit.
 - Times measured in a visitor's browser stay in that browser.
 - A `runtime-profiler` capture, evaluated by Moonlight, is added once it can exercise the same browser and WebGPU path.

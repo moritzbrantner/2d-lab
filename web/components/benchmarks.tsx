@@ -1,14 +1,8 @@
 "use client";
 
+import { ChartBars } from "@moritzbrantner/charts/plain";
+import { Table, type TableColumnDef } from "@moritzbrantner/tables/table";
 import { Button } from "@moritzbrantner/ui/components/stable/button";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@moritzbrantner/ui/components/stable/table";
 import {
   PageContent,
   PageDescription,
@@ -22,13 +16,13 @@ import {
 } from "@moritzbrantner/ui/shell";
 import { Suspense, useState } from "react";
 
-import { countFrames } from "../lab/frame-costs";
+import { type FrameCosts, countFrames } from "../lab/frame-costs";
 import { loadRenderKernel } from "../lab/kernel";
 import { loadScenarioWorkload } from "../lab/scenario-loader";
 import { findLabScenario } from "../lab/scenarios";
-import { type Measure, measures, rows, strategies } from "../lib/costs";
+import { type Measure, measures, rows, strategies } from "../lib/benchmarks";
 import { formatBytes, formatCount, messageOf } from "../lib/format";
-import { type Report, titleOf } from "../lib/oracle";
+import { type Check, type Report, titleOf } from "../lib/oracle";
 import { useQuery } from "../lib/query";
 import { repository, sourceOf } from "../lib/repository";
 
@@ -37,7 +31,7 @@ const format = (measure: Measure, value: number) =>
 
 const titleOfScene = (id: string) => findLabScenario(id)?.title ?? id;
 
-export function Evidence({ recorded }: { recorded: Report }) {
+export function Benchmarks({ recorded }: { recorded: Report }) {
   return (
     <PageContent>
       <PageHeader>
@@ -95,44 +89,24 @@ function Strategies({ measure, show }: { measure: Measure; show(measure: Measure
       <SurfaceContent className="grid gap-6">
         {scenes.map((scene) => {
           const results = rows.filter(({ scenario }) => scenario === scene);
-          const largest = Math.max(...results.map((row) => row[measure]));
           return (
             <section key={scene} aria-label={titleOfScene(scene)} className="grid gap-2">
-              <h2 className="font-medium">{titleOfScene(scene)}</h2>
-              <ul className="grid gap-2 text-sm">
-                {results.map((row) => (
-                  <Bar
-                    key={row.strategy}
-                    label={strategies[row.strategy]}
-                    share={row[measure] / largest}
-                    value={format(measure, row[measure])}
-                    color="var(--series-1)"
-                  />
-                ))}
-              </ul>
+              <h2 className="font-semibold">{titleOfScene(scene)}</h2>
+              <ChartBars
+                ariaLabel={`${chosen.label}, ${titleOfScene(scene)}`}
+                bars={results.map((row) => ({
+                  id: row.strategy,
+                  label: strategies[row.strategy],
+                  value: row[measure],
+                }))}
+                formatValue={(value) => format(measure, value)}
+              />
             </section>
           );
         })}
         <Recount />
       </SurfaceContent>
     </Surface>
-  );
-}
-
-function Bar(props: { label: string; share: number; value: string; color: string }) {
-  const { label, share, value, color } = props;
-  return (
-    <li className="grid gap-x-4 gap-y-0.5 sm:grid-cols-[15rem_1fr] sm:items-center">
-      <span>{label}</span>
-      <span className="flex items-center gap-2">
-        <span
-          aria-hidden="true"
-          className="h-4 min-w-0.5 rounded-r-sm"
-          style={{ width: `calc((100% - 6rem) * ${share})`, background: color }}
-        />
-        <span className="whitespace-nowrap tabular-nums">{value}</span>
-      </span>
-    </li>
   );
 }
 
@@ -179,6 +153,42 @@ function Recount() {
   );
 }
 
+const engines = [
+  { id: "lab", label: "Lab engine", key: "custom_gpu_ms", color: "var(--charts-series-1)" },
+  { id: "vello", label: "Vello", key: "vello_gpu_ms", color: "var(--charts-series-2)" },
+] as const;
+
+const microseconds = (milliseconds: number, digits: number) =>
+  `${(milliseconds * 1000).toFixed(digits)} µs`;
+const notMeasured = "not measured";
+
+const timeColumns: TableColumnDef<Check>[] = [
+  { id: "scene", header: "Scene", accessor: ({ name }) => titleOf(name), minWidth: 130 },
+  ...engines.map(({ id, label, key }): TableColumnDef<Check> => ({
+    id,
+    header: label,
+    align: "end",
+    cellClassName: "whitespace-nowrap",
+    accessor: (check) => (check[key] === null ? notMeasured : microseconds(check[key], 1)),
+  })),
+  {
+    id: "ratio",
+    header: "Lab engine to Vello",
+    align: "end",
+    cellClassName: "whitespace-nowrap",
+    accessor: ({ gpu_ratio }) =>
+      gpu_ratio === null ? notMeasured : `${gpu_ratio.toFixed(2)} times`,
+  },
+  {
+    id: "skia",
+    header: "Skia, on the processor",
+    align: "end",
+    cellClassName: "whitespace-nowrap",
+    accessor: ({ skia_cpu_ms }) =>
+      skia_cpu_ms === null ? notMeasured : microseconds(skia_cpu_ms, 0),
+  },
+];
+
 function GpuTimes({ recorded }: { recorded: Report }) {
   const timed = recorded.scenarios.filter(
     ({ custom_gpu_ms, vello_gpu_ms }) => custom_gpu_ms !== null && vello_gpu_ms !== null,
@@ -186,10 +196,6 @@ function GpuTimes({ recorded }: { recorded: Report }) {
   const longest = Math.max(
     ...timed.flatMap(({ custom_gpu_ms, vello_gpu_ms }) => [custom_gpu_ms!, vello_gpu_ms!]),
   );
-  const engines = [
-    { label: "Lab engine", key: "custom_gpu_ms", color: "var(--series-1)" },
-    { label: "Vello", key: "vello_gpu_ms", color: "var(--series-2)" },
-  ] as const;
   return (
     <Surface id="gpu-time" aria-label="GPU time" className="grid scroll-mt-20 gap-4">
       <SurfaceHeader>
@@ -201,52 +207,31 @@ function GpuTimes({ recorded }: { recorded: Report }) {
         </SurfaceDescription>
       </SurfaceHeader>
       <SurfaceContent className="grid gap-4">
-        <ul className="grid gap-4 text-sm lg:grid-cols-2 lg:gap-x-8">
+        <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
           {timed.map((check) => (
-            <li key={check.name} className="grid gap-1">
-              <span className="font-medium">{titleOf(check.name)}</span>
-              <ul className="grid gap-1">
-                {engines.map(({ label, key, color }) => (
-                  <Bar
-                    key={key}
-                    label={label}
-                    share={check[key]! / longest}
-                    value={`${(check[key]! * 1000).toFixed(1)} µs`}
-                    color={color}
-                  />
-                ))}
-              </ul>
-            </li>
+            <section key={check.name} className="grid gap-1">
+              <h3 className="text-sm font-semibold">{titleOf(check.name)}</h3>
+              <ChartBars
+                ariaLabel={`GPU time, ${titleOf(check.name)}`}
+                bars={engines.map(({ id, label, key, color }) => ({
+                  id,
+                  label,
+                  value: check[key]!,
+                  color,
+                }))}
+                formatValue={(value) => microseconds(value, 1)}
+                maximum={longest}
+              />
+            </section>
           ))}
-        </ul>
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Scene</TableHead>
-                <TableHead className="text-right">Lab engine to Vello</TableHead>
-                <TableHead className="text-right">Skia, on the processor</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {recorded.scenarios.map((check) => (
-                <TableRow key={check.name} className="tabular-nums">
-                  <TableCell>{titleOf(check.name)}</TableCell>
-                  <TableCell className="text-right">
-                    {check.gpu_ratio === null
-                      ? "not measured"
-                      : `${check.gpu_ratio.toFixed(2)} times`}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    {check.skia_cpu_ms === null
-                      ? "not measured"
-                      : `${(check.skia_cpu_ms * 1000).toFixed(0)} µs`}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
         </div>
+        <Table
+          ariaLabel="GPU time"
+          columns={timeColumns}
+          density="compact"
+          rowKey="name"
+          rows={recorded.scenarios}
+        />
         <p className="flex flex-wrap gap-4 text-sm">
           <a className="underline" href={sourceOf("scripts/record-oracle-gpu.sh")}>
             How it is recorded
@@ -260,6 +245,33 @@ function GpuTimes({ recorded }: { recorded: Report }) {
   );
 }
 
+const countColumns: TableColumnDef<FrameCosts>[] = [
+  {
+    id: "scene",
+    header: "Scene",
+    accessor: "scenario",
+    minWidth: 170,
+    cell: ({ row }) => (
+      <a className="underline" href={sourceOf(`web/lab/scenes/${row.scenario}.ts`)}>
+        {titleOfScene(row.scenario)}
+      </a>
+    ),
+  },
+  {
+    id: "strategy",
+    header: "Way to draw",
+    accessor: ({ strategy }) => strategies[strategy],
+    minWidth: 170,
+  },
+  ...measures.map(({ id, label }): TableColumnDef<FrameCosts> => ({
+    id,
+    header: label,
+    align: "end",
+    cellClassName: "whitespace-nowrap",
+    accessor: (row) => format(id, row[id]),
+  })),
+];
+
 function AllCounts() {
   return (
     <Surface aria-label="All counts" className="grid gap-4">
@@ -271,38 +283,13 @@ function AllCounts() {
         </SurfaceDescription>
       </SurfaceHeader>
       <SurfaceContent className="grid gap-4">
-        <div className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Scene</TableHead>
-                <TableHead>Way to draw</TableHead>
-                {measures.map(({ id, label }) => (
-                  <TableHead key={id} className="text-right">
-                    {label}
-                  </TableHead>
-                ))}
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((row) => (
-                <TableRow key={`${row.scenario} ${row.strategy}`} className="tabular-nums">
-                  <TableCell>
-                    <a className="underline" href={sourceOf(`web/lab/scenes/${row.scenario}.ts`)}>
-                      {titleOfScene(row.scenario)}
-                    </a>
-                  </TableCell>
-                  <TableCell>{strategies[row.strategy]}</TableCell>
-                  {measures.map(({ id }) => (
-                    <TableCell key={id} className="text-right">
-                      {format(id, row[id])}
-                    </TableCell>
-                  ))}
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </div>
+        <Table
+          ariaLabel="All counts"
+          columns={countColumns}
+          density="compact"
+          rowKey={(row) => `${row.scenario} ${row.strategy}`}
+          rows={rows}
+        />
         <p className="flex flex-wrap gap-4 text-sm">
           <a className="underline" href={sourceOf("web/lab/frame-costs.ts")}>
             Counting code

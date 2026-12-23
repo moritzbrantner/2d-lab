@@ -1,7 +1,7 @@
 import committed from "../../.performance/results.json";
 import type { FrameCosts, Strategy } from "../lab/frame-costs";
 
-/** The committed counts. CI and the evidence page reproduce them exactly. */
+/** The committed counts. CI and the benchmarks page reproduce them exactly. */
 export const rows = committed as FrameCosts[];
 
 export type Measure = "uploaded_bytes" | "vertices_built" | "draw_calls";

@@ -129,11 +129,47 @@ test("bounds can be drawn by the Canvas engines only", async ({ page }) => {
 });
 
 test("counting again gives the committed results", async ({ page }) => {
-  await page.goto("evidence/");
+  await page.goto("benchmarks/");
   await page.getByRole("button", { name: "Count again on this device" }).click();
   await expect(page.getByRole("status")).toHaveText("All 14 results are the same on this device", {
     timeout: 60_000,
   });
+});
+
+test("the benchmark charts show the numbers of the tables", async ({ page }) => {
+  await page.goto("benchmarks/?measure=vertices_built");
+  // The page arrives with the first count and reads the address when its code has started.
+  await expect(page.locator('main [aria-pressed="true"]')).toHaveText("Triangle corners built");
+  const cells = (table: string) =>
+    page
+      .getByRole("region", { name: table, exact: true })
+      .getByRole("row")
+      .evaluateAll((rows) =>
+        rows.slice(1).map((row) => [...row.querySelectorAll("td")].map((cell) => cell.innerText)),
+      );
+  const bars = (name: string) =>
+    page
+      .getByRole("list", { name, exact: true })
+      .getByRole("listitem")
+      .evaluateAll((items) =>
+        items.map((item) => [item.children[0]!.textContent, item.children[1]!.textContent]),
+      );
+  const counts = await cells("All counts");
+  for (const scene of ["Navigate a dense map", "Change one part of a map"]) {
+    const rows = counts.filter(([name]) => name === scene);
+    expect(rows.length).toBeGreaterThan(1);
+    expect(await bars(`Triangle corners built, ${scene}`)).toEqual(
+      rows.map(([, way, , corners]) => [way, corners]),
+    );
+  }
+  const times = (await cells("GPU time")).filter(([, lab]) => lab !== "not measured");
+  expect(times.length).toBeGreaterThan(0);
+  for (const [scene, lab, vello] of times) {
+    expect(await bars(`GPU time, ${scene}`)).toEqual([
+      ["Lab engine", lab],
+      ["Vello", vello],
+    ]);
+  }
 });
 
 test("image checks show their pictures and results", async ({ page }) => {
