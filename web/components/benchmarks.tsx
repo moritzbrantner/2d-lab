@@ -91,7 +91,7 @@ function Strategies({ measure, show }: { measure: Measure; show(measure: Measure
           const results = rows.filter(({ scenario }) => scenario === scene);
           return (
             <section key={scene} aria-label={titleOfScene(scene)} className="grid gap-2">
-              <h2 className="font-medium">{titleOfScene(scene)}</h2>
+              <h2 className="font-semibold">{titleOfScene(scene)}</h2>
               <ChartBars
                 ariaLabel={`${chosen.label}, ${titleOfScene(scene)}`}
                 bars={results.map((row) => ({
@@ -207,7 +207,7 @@ function GpuTimes({ recorded }: { recorded: Report }) {
         <div className="grid gap-x-8 gap-y-6 lg:grid-cols-2">
           {timed.map((check) => (
             <section key={check.name} className="grid gap-1">
-              <h3 className="text-sm font-medium">{titleOf(check.name)}</h3>
+              <h3 className="text-sm font-semibold">{titleOf(check.name)}</h3>
               <ChartBars
                 ariaLabel={`GPU time, ${titleOf(check.name)}`}
                 bars={engines.map(({ id, label, key, color }) => ({
