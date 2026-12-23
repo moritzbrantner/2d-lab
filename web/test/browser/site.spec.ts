@@ -138,6 +138,8 @@ test("counting again gives the committed results", async ({ page }) => {
 
 test("the benchmark charts show the numbers of the tables", async ({ page }) => {
   await page.goto("benchmarks/?measure=vertices_built");
+  // The page arrives with the first count and reads the address when its code has started.
+  await expect(page.locator('main [aria-pressed="true"]')).toHaveText("Triangle corners built");
   const cells = (table: string) =>
     page
       .getByRole("region", { name: table, exact: true })
