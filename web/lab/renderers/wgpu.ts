@@ -24,7 +24,7 @@ async function rendererFor(canvas: HTMLCanvasElement): Promise<WgpuPolygonRender
 
 export const wgpuPolygonRenderer: Renderer = {
   id: "wgpu-rust-polygons",
-  name: "WebGPU · Rust/WASM lyon fills + strokes",
+  name: "Lab engine, new geometry every frame",
   support(displayList, options) {
     return polygonRendererSupportError(displayList, options);
   },

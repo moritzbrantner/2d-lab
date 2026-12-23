@@ -7,7 +7,7 @@ import type { Renderer } from "./types";
 
 export const wasmCanvas2dRenderer: Renderer = {
   id: "canvas2d-wasm-prepared",
-  name: "Canvas 2D · Rust/WASM prepared geometry",
+  name: "Canvas 2D with Rust",
   support() {
     return null;
   },

@@ -236,7 +236,7 @@ export function renderRetainedFrame(
 
 export const retainedWgpuRenderer: Renderer = {
   id: "wgpu-retained-map",
-  name: "WebGPU · custom retained map geometry",
+  name: "Lab engine, kept geometry",
   support(displayList, options) {
     return retainedRendererSupportError(displayList, options.debugBounds);
   },

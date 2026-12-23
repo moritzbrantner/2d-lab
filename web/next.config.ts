@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   trailingSlash: true,
   basePath: "/2d-lab",
   images: { unoptimized: true },
-  // Shaders, results and figures live beside the Rust experiments that own them.
+  // The committed results live outside this directory.
   turbopack: { root: path.join(import.meta.dirname, "..") },
 };
 

@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>2D Lab</title>
+    <script>
+      // Old links: scenario.html?s=curves is now curves/.
+      const name = new URLSearchParams(location.search).get("s") ?? "";
+      location.replace(/^[a-z-]+$/.test(name) ? `${name}/` : "./");
+    </script>
+  </head>
+  <body>
+    <a href="./">All image checks</a>
+  </body>
+</html>

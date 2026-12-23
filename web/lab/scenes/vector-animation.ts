@@ -60,8 +60,5 @@ function createVectorAnimationScene(timeSeconds: number): DisplayList {
 
 export const vectorAnimationScene: BenchmarkWorkload = {
   id: "vector-animation",
-  name: "Flat Stories · vector animation",
-  description:
-    "Forty-five animated vector figures with independently changing affine transforms, fills and strokes. This is the Flat Stories-shaped redraw workload: general vector semantics matter more than map-specific retained geometry.",
   create: createVectorAnimationScene,
 };

@@ -45,8 +45,5 @@ function createFilledPolygonScene(timeSeconds: number): DisplayList {
 
 export const filledPolygonScene: BenchmarkWorkload = {
   id: "filled-polygons",
-  name: "Filled polygon parity",
-  description:
-    "504 independently transformed convex quads with fill-only paint. Canvas and WebGPU consume the same display list; Rust triangle-fans the polygons and submits them in one GPU draw call.",
   create: createFilledPolygonScene,
 };

@@ -1,6 +1,4 @@
 node_modules/
-dist/
 target/
 crates/*/target/
-public/wasm/
 .DS_Store

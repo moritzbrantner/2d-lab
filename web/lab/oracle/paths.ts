@@ -111,8 +111,5 @@ function createPaths(): DisplayList {
 
 export const pathsWorkload: BenchmarkWorkload = {
   id: "oracle-paths",
-  name: "Oracle · general paths",
-  description:
-    "Concave and self-crossing fills under both fill rules, cubic fills and strokes, transformed and small curves.",
   create: createPaths,
 };

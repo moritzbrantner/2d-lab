@@ -93,8 +93,5 @@ function createStrokeCrossings(): DisplayList {
 
 export const strokeCrossingsWorkload: BenchmarkWorkload = {
   id: "oracle-stroke-crossings",
-  name: "Oracle · self-crossing strokes",
-  description:
-    "Translucent strokes that cross or fold over themselves: figure-eight, loop, pentagram, hairpins.",
   create: createStrokeCrossings,
 };

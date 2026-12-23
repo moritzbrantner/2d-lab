@@ -71,8 +71,5 @@ function createStrokeStyles(): DisplayList {
 
 export const strokeStylesWorkload: BenchmarkWorkload = {
   id: "oracle-stroke-styles",
-  name: "Oracle · Canvas stroke styles",
-  description:
-    "Every line cap and join, the miter limit, a closed outline, a transformed stroke and a hairline.",
   create: createStrokeStyles,
 };

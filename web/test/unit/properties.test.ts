@@ -31,16 +31,15 @@ test("Rust and TypeScript move points to the same place", () => {
       const geometry = {
         points: new Float32Array(commands.flatMap(({ points }) => points)),
         spans: new Uint32Array(
-          commands.flatMap(({ points }) => [(start += points.length) - points.length, points.length]),
+          commands.flatMap(({ points }) => [
+            (start += points.length) - points.length,
+            points.length,
+          ]),
         ),
         transforms: new Float32Array(commands.flatMap(({ transform }) => transform)),
       };
       const expected = transformBatches(geometry);
-      const actual = kernel.transform_batches(
-        geometry.points,
-        geometry.spans,
-        geometry.transforms,
-      );
+      const actual = kernel.transform_batches(geometry.points, geometry.spans, geometry.transforms);
       expect(actual.length).toBe(expected.length);
       for (const [index, value] of expected.entries()) {
         expect(Math.abs(actual[index]! - value)).toBeLessThanOrEqual(1e-2);

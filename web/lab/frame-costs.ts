@@ -39,7 +39,11 @@ function sceneFor(strategy: Strategy, scene: DisplayList): DisplayList | null {
   if (strategy === "parts") {
     return {
       ...plain,
-      retainedGeometryChunks: parts.map(({ visible: _, ...part }) => part),
+      retainedGeometryChunks: parts.map(({ commandStart, commandCount, revision }) => ({
+        commandStart,
+        commandCount,
+        revision,
+      })),
     };
   }
   return parts.some((part) => part.visible === false) ? scene : null;

@@ -19,7 +19,9 @@ const wasm = readFileSync(join(root, "web/wasm/viz_render_kernel_bg.wasm"));
 const sha256 = (content: string | Uint8Array) =>
   `sha256:${new Bun.CryptoHasher("sha256").update(content).digest("hex")}`;
 const git = (...command: string[]) =>
-  Bun.spawnSync(["git", ...command], { cwd: root }).stdout.toString().trim();
+  Bun.spawnSync(["git", ...command], { cwd: root })
+    .stdout.toString()
+    .trim();
 
 async function count(): Promise<FrameCosts[]> {
   kernel.initSync({ module: wasm });

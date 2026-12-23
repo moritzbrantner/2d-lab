@@ -1,7 +1,9 @@
 export type LabScenario = {
   readonly id: string;
   readonly title: string;
+  /** What the scene shows. */
   readonly useCase: string;
+  /** What comparing the engines on it answers. */
   readonly question: string;
   readonly frames: number;
   readonly path: string;
@@ -11,77 +13,68 @@ export const labScenarios: readonly LabScenario[] = [
   {
     id: "retained-map",
     title: "Navigate a dense map",
-    useCase:
-      "A user pans and zooms while hundreds of filled map features stay geometrically unchanged.",
-    question: "How much does retained geometry help when only the shared camera transform changes?",
+    useCase: "Someone pans and zooms a map of 640 filled areas that never change shape.",
+    question: "How much work does it save to keep the shapes on the GPU and only move the camera?",
     frames: 90,
     path: "scenarios/retained-map/",
   },
   {
     id: "retained-map-churn",
-    title: "Update one retained map chunk",
+    title: "Change one part of a map",
     useCase:
-      "A user pans and zooms while one row-sized render-ready map chunk changes every few frames.",
-    question: "Can custom WebGPU retain the rest of the map and reupload only the changed chunk?",
+      "The same map split into 20 parts. Every ten frames one part changes while the camera moves.",
+    question: "Can the lab engine keep the other 19 parts and send only the changed one?",
     frames: 90,
     path: "scenarios/retained-map-churn/",
   },
   {
     id: "retained-map-culling",
-    title: "Cull off-screen retained map chunks",
+    title: "Skip what is out of view",
     useCase:
-      "A user navigates a map larger than the viewport while most retained chunks are wholly off-screen.",
-    question:
-      "Can producer-owned visibility reduce custom WebGPU draw calls without invalidating resident geometry?",
+      "A map larger than the picture: 2,560 areas in 40 parts, and most parts are out of view.",
+    question: "How many draw calls does it save to skip the parts nobody can see?",
     frames: 90,
     path: "scenarios/retained-map-culling/",
   },
   {
     id: "maps-e2e-style",
-    title: "Render a Maps-owned snapshot",
+    title: "Draw a frame from Maps",
     useCase:
-      "A Maps E2E fixture is exported after projection and style resolution as screen-space polygons and roads.",
-    question:
-      "Can the lab compare product-shaped Maps semantics without importing map authority or approximating unsupported primitives?",
+      "Land and grid lines from the Maps project, exported after it applied projection and style.",
+    question: "Do the engines draw real product output exactly as it was exported?",
     frames: 90,
     path: "scenarios/maps-e2e-style/",
   },
   {
     id: "flat-stories-curves",
-    title: "Render Nova cubic paths",
+    title: "Draw curved figures",
     useCase:
-      "A Flat Stories-derived curve slice repeats Nova's torso and hair cubic geometry across the same 36-copy grid used by its renderer benchmark.",
-    question:
-      "Can Canvas and pinned Vello preserve cubic path semantics while custom polygon backends remain explicitly unsupported?",
+      "Torso and hair of Nova, a character from Flat Stories, 36 times with the original curves.",
+    question: "What do curves cost when an engine turns them into triangles every frame?",
     frames: 90,
     path: "scenarios/flat-stories-curves/",
   },
   {
     id: "vector-animation",
-    title: "Animate a vector story",
-    useCase:
-      "A story scene redraws figures whose transforms, fills, and strokes change independently every frame.",
-    question:
-      "How do the engines behave when general vector semantics matter more than retained map structure?",
+    title: "Animate figures",
+    useCase: "45 figures whose position, colors and outlines all change in every frame.",
+    question: "Is a general vector engine better when nothing can be kept between frames?",
     frames: 90,
     path: "scenarios/vector-animation/",
   },
   {
     id: "filled-polygons",
-    title: "Redraw dense filled shapes",
-    useCase:
-      "A dense set of independently transformed filled polygons is redrawn without stroke or retained-map assumptions.",
-    question:
-      "What does the common fill-only denominator look like across Canvas, Vello, and custom WebGPU?",
+    title: "Redraw filled shapes",
+    useCase: "504 filled shapes that move independently and have no outlines.",
+    question: "How do the engines compare on the simplest work they all support?",
     frames: 90,
     path: "scenarios/filled-polygons/",
   },
   {
     id: "map-like",
-    title: "Render roads and polygons",
-    useCase: "A map-like frame combines filled areas with open stroked road geometry.",
-    question:
-      "Which semantics are covered today, and what performance is visible where each engine can preserve them?",
+    title: "Draw roads and blocks",
+    useCase: "Hundreds of filled blocks and road lines, with a river that changes its shape.",
+    question: "What do lines cost on top of filled areas?",
     frames: 90,
     path: "scenarios/map-like/",
   },

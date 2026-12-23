@@ -96,8 +96,5 @@ function createRetainedMapCullingScene(timeSeconds: number): DisplayList {
 
 export const retainedMapCullingScene: BenchmarkWorkload = {
   id: "retained-map-culling",
-  name: "Map · retained chunk culling",
-  description:
-    "2,560 static polygons are grouped into 40 producer-owned render chunks across a world larger than the viewport. Geometry stays resident while conservative per-frame visibility lets the custom Rust/WASM backend omit draw calls for wholly off-screen chunks.",
   create: createRetainedMapCullingScene,
 };

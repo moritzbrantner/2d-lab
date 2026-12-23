@@ -41,7 +41,7 @@ function scene(
 describe("2d-lab custom renderer boundary", () => {
   it("presents one explicit Rust/WASM + wgpu renderer", () => {
     expect(customWgpuRenderer.id).toBe("custom-rust-wasm-wgpu");
-    expect(customWgpuRenderer.name).toMatch(/Rust\/WASM \+ wgpu/);
+    expect(customWgpuRenderer.name).toBe("Lab engine");
   });
 
   it("uses retained wgpu when one shared transform preserves the workload", () => {
@@ -96,11 +96,11 @@ describe("2d-lab custom renderer boundary", () => {
       debugBounds: false,
     });
 
-    expect(resolved).toMatch(/No Rust\/WASM \+ wgpu custom backend/);
+    expect(resolved).toMatch(/The lab engine cannot draw this scene/);
     expect(
       customWgpuRenderer.support(translucent, {
         debugBounds: false,
       }),
-    ).toMatch(/No Rust\/WASM \+ wgpu custom backend/);
+    ).toMatch(/The lab engine cannot draw this scene/);
   });
 });

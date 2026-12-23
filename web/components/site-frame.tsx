@@ -6,14 +6,13 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 const pages = [
-  { label: "Editor", href: "/" },
-  { label: "One frame", href: "/explain/" },
-  { label: "Measurements", href: "/measurements/" },
-  { label: "Your GPU", href: "/analysis/" },
+  { label: "Scenes", href: "/", under: "/scenarios/" },
+  { label: "Image checks", href: "/oracle/", under: "/oracle/" },
+  { label: "Evidence", href: "/evidence/", under: "/stats/" },
 ];
 
 export function SiteFrame({ children }: { children: ReactNode }) {
-  const pathname = usePathname().replace("/demo/", "/");
+  const pathname = usePathname();
   return (
     <ShowcaseShell
       projects={labCatalog}
@@ -21,12 +20,31 @@ export function SiteFrame({ children }: { children: ReactNode }) {
       homeHref="/"
       linkComponent={Link}
       familyLabel="Labs"
-      nav={pages.map((page) => ({ ...page, active: pathname === page.href }))}
+      nav={pages.map(({ label, href, under }) => ({
+        label,
+        href,
+        active: pathname === href || pathname.startsWith(under),
+      }))}
       builtWith={[
         {
           label: "ui",
           href: "https://github.com/moritzbrantner/ui",
           description: "Components, theme and this page frame.",
+        },
+        {
+          label: "Maps",
+          href: "https://github.com/moritzbrantner/maps",
+          description: "Exported the frame in the scene called Draw a frame from Maps.",
+        },
+        {
+          label: "Flat Stories",
+          href: "https://github.com/moritzbrantner/flat-stories",
+          description: "Drew the character in the scene called Draw curved figures.",
+        },
+        {
+          label: "Performance Evidence",
+          href: "https://github.com/moritzbrantner/performance-evidence",
+          description: "Defines the format every counted result is checked against.",
         },
       ]}
     >

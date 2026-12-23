@@ -19,7 +19,7 @@ export function resolveCustomWgpuBackend(
   if (!retainedError) {
     return {
       id: "retained",
-      label: "retained WebGPU",
+      label: "keeps geometry on the GPU",
       renderer: retainedWgpuRenderer,
     };
   }
@@ -28,21 +28,21 @@ export function resolveCustomWgpuBackend(
   if (!immediateError) {
     return {
       id: "immediate",
-      label: "immediate WebGPU",
+      label: "sends geometry every frame",
       renderer: wgpuPolygonRenderer,
     };
   }
 
   return [
-    "No Rust/WASM + wgpu custom backend preserves this workload's semantics.",
-    `retained: ${retainedError}`,
-    `immediate: ${immediateError}`,
+    "The lab engine cannot draw this scene as described.",
+    `Kept geometry: ${retainedError}`,
+    `New geometry: ${immediateError}`,
   ].join(" ");
 }
 
 export const customWgpuRenderer: Renderer = {
   id: "custom-rust-wasm-wgpu",
-  name: "2d-lab custom · Rust/WASM + wgpu",
+  name: "Lab engine",
   support(displayList, options) {
     const resolved = resolveCustomWgpuBackend(displayList, options);
     return typeof resolved === "string" ? resolved : null;

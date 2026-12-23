@@ -25,8 +25,5 @@ function createRetainedMapScene(timeSeconds: number): DisplayList {
 
 export const retainedMapScene: BenchmarkWorkload = {
   id: "retained-map",
-  name: "Map · retained geometry",
-  description:
-    "640 static map-like polygons share one changing pan/zoom transform. The custom retained backend can keep geometry on the GPU and upload only a tiny frame uniform while Canvas and Vello rebuild their normal frame work.",
   create: createRetainedMapScene,
 };

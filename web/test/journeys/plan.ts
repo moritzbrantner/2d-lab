@@ -2,12 +2,19 @@ import { initialTransition, transition } from "xstate";
 
 import { type Event, type State, events, machine, screenOf } from "./model";
 
-export const name = (event: Event) =>
-  event.type === "OPEN"
-    ? `open ${event.link}`
-    : event.type === "PICK"
-      ? `pick ${event.button}`
-      : event.type.toLowerCase();
+export function name(event: Event): string {
+  switch (event.type) {
+    case "OPEN":
+      return `open ${event.link}`;
+    case "PICK":
+      return `pick ${event.button}`;
+    case "SCENE":
+    case "ENGINE":
+      return `choose ${event.option}`;
+    default:
+      return event.type.toLowerCase();
+  }
+}
 
 const pair = (state: State, event: Event) => `${screenOf(state)} | ${name(event)}`;
 const start = initialTransition(machine)[0];

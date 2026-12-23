@@ -48,8 +48,5 @@ function createRetainedMapChurnScene(timeSeconds: number): DisplayList {
 
 export const retainedMapChurnScene: BenchmarkWorkload = {
   id: "retained-map-churn",
-  name: "Map · retained chunk churn",
-  description:
-    "The 640-polygon map is partitioned into 20 contiguous render-ready chunks. One row-sized chunk changes every ten benchmark frames, so the custom backend can measure the tradeoff between extra draw calls and reuploading only changed geometry.",
   create: createRetainedMapChurnScene,
 };

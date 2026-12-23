@@ -89,8 +89,5 @@ function createMapLikeScene(timeSeconds: number): DisplayList {
 
 export const mapLikeScene: BenchmarkWorkload = {
   id: "map-like",
-  name: "Map-like geometry",
-  description:
-    "Hundreds of filled blocks, road segments and a changing river under a shared pan/zoom transform. This stresses command count, transform handling and repeated path drawing.",
   create: createMapLikeScene,
 };

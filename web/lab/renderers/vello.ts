@@ -24,7 +24,7 @@ async function rendererFor(canvas: HTMLCanvasElement): Promise<VelloGpuRenderer>
 
 export const velloGpuRenderer: Renderer = {
   id: "vello-gpu",
-  name: "Vello GPU · pinned upstream",
+  name: "Vello",
   support(displayList, options) {
     return velloSupportError(displayList, options);
   },

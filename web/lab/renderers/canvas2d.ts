@@ -7,7 +7,7 @@ import type { Renderer } from "./types";
 
 export const canvas2dRenderer: Renderer = {
   id: "canvas2d-ts",
-  name: "Canvas 2D · TypeScript prepared geometry",
+  name: "Canvas 2D",
   support() {
     return null;
   },

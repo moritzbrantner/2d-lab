@@ -39,7 +39,7 @@ describe("retained map culling workload", () => {
   it("marks only conservatively off-screen chunks invisible", () => {
     const samples = [0, 0.75, 1.5, 2.25];
     const visibilitySignatures = new Set<string>();
-    let revisions: readonly string[] | undefined;
+    let revisions: string[] | undefined;
 
     for (const timeSeconds of samples) {
       const scene = retainedMapCullingScene.create(timeSeconds);
