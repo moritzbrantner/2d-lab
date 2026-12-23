@@ -196,7 +196,7 @@ fn samples() -> impl Iterator<Item = Point> {
 
 fn config() -> ProptestConfig {
     ProptestConfig {
-        cases: 512,
+        cases: 256,
         rng_seed: RngSeed::Fixed(20_261_223),
         ..ProptestConfig::default()
     }

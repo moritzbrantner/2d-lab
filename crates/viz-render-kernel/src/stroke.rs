@@ -128,7 +128,7 @@ pub(crate) fn append_stroke(
             )
             .map_err(|error| format!("stroke tessellation failed: {error:?}"))
     };
-    let cut = corners::cut(path, style.width * 0.5, options.tolerance);
+    let cut = corners::cut(path, style, options.tolerance);
     if let Some(cut) = &cut {
         let cap = |keep: bool, cap: LineCap| if keep { cap } else { LineCap::Butt };
         let last = cut.runs.len() - 1;
