@@ -616,7 +616,7 @@ pub fn build_local_convex_polygon_vertices(
 }
 
 fn validate_polygon_arrays(points: &[f32], spans: &[u32], colors: &[f32]) -> Result<(), String> {
-    if spans.len() % 2 != 0 {
+    if !spans.len().is_multiple_of(2) {
         return Err("spans must contain start/length pairs".into());
     }
     let command_count = spans.len() / 2;
@@ -646,7 +646,11 @@ fn validated_span(
     let start = spans[command_index * 2] as usize;
     let len = spans[command_index * 2 + 1] as usize;
     let min_len = if polygon { 6 } else { 4 };
-    if start % 2 != 0 || len % 2 != 0 || len < min_len || start + len > points.len() {
+    if !start.is_multiple_of(2)
+        || !len.is_multiple_of(2)
+        || len < min_len
+        || start + len > points.len()
+    {
         return Err(format!(
             "command {command_index} has an invalid polygon span"
         ));

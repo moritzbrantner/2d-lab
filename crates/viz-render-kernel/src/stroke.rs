@@ -337,16 +337,15 @@ mod tests {
 
     #[test]
     fn a_translucent_self_crossing_stroke_covers_its_crossing_once() {
-        // An open "X" crossing itself at (50, 50) and a sharp hairpin whose arms overlap.
+        // An open "X" crossing itself at (50, 50) keeps lyon's overlapping mesh while opaque. A
+        // sharp hairpin whose arms overlap is cut at its corner and united for any paint.
         let cross = [10.0, 10.0, 90.0, 90.0, 90.0, 10.0, 10.0, 90.0];
         let hairpin = [5.0, 40.0, 35.0, 42.0, 5.0, 44.0];
-        for (points, x, y) in [(&cross[..], 50.1, 50.2), (&hairpin[..], 20.1, 42.2)] {
+        for (points, x, y, opaque_pieces) in
+            [(&cross[..], 50.1, 50.2, 2), (&hairpin[..], 20.1, 42.2, 1)]
+        {
             let opaque = stroke(points, false, canvas(6.0));
-            assert_eq!(
-                pieces_covering(&opaque, x, y),
-                2,
-                "lyon's stroke mesh overlaps"
-            );
+            assert_eq!(pieces_covering(&opaque, x, y), opaque_pieces);
             let translucent = stroke_with_alpha(points, false, canvas(6.0), 0.5);
             assert_eq!(pieces_covering(&translucent, x, y), 1);
         }

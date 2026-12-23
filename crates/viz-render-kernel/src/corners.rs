@@ -66,10 +66,10 @@ pub(crate) fn cut(path: &Path, style: &StrokeStyle, tolerance: f32) -> Option<Cu
                 in_curve: piece.in_curve,
             };
             // The offset edges meet this far before the corner: half the width times
-            // tan(turn / 2), which is sin / (1 + cos).
+            // tan(turn / 2), which is sin / (1 + cos). A path that turns right back has 0 / 0 here.
             let sine = piece.along.cross(next.along).abs();
             let opening = 1.0 + piece.along.dot(next.along);
-            let too_short = half_width * sine > piece.length.min(next.length) * opening;
+            let too_short = half_width * sine >= piece.length.min(next.length) * opening;
             let wrong_tip = if corner.in_curve {
                 // lyon joins a curve's own pieces with the tip of a miter, which reaches past
                 // the curve by the width times 1 / cos(turn / 2) - 1.
