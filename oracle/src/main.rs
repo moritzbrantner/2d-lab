@@ -1,4 +1,4 @@
-//! 2d-lab oracle gate. Renders every exported scenario (`bun run oracle:scenes`) three ways — the
+//! 2d-lab oracle gate. Renders every exported scenario (`web/scripts/export-oracle-scenes.ts`) three ways — the
 //! custom Rust/WebGPU immediate path, Vello GPU and Skia (tiny-skia) — from the same packed display
 //! list, and gates the custom path per scenario:
 //!
@@ -18,8 +18,8 @@
 //! oracle [--scenes DIR] [--out DIR] [--frames N] [--no-timing] [--only NAME]...
 //! ```
 //! writes `<scenario>.{custom,vello,skia}.png`, `<scenario>.<test>-vs-<ref>.flip.png`,
-//! and `report.json` to `--out` (default `target/oracle`). `scripts/build-oracle-site.sh` turns that
-//! into the report site (`oracle/site/`, published at the lab's `/oracle/`).
+//! and `report.json` to `--out` (default `target/oracle`). `scripts/pack-oracle-run.sh` collects
+//! that for the site, which shows it at `/oracle/`.
 
 mod gpu;
 #[cfg(test)]
@@ -243,7 +243,7 @@ fn load_scenes(o: &Options) -> Result<Vec<Scene>, String> {
     let mut paths: Vec<_> = std::fs::read_dir(&o.scenes)
         .map_err(|e| {
             format!(
-                "cannot read {} ({e}); run `bun run oracle:scenes` first",
+                "cannot read {} ({e}); run `bash scripts/oracle.sh`",
                 o.scenes.display()
             )
         })?
