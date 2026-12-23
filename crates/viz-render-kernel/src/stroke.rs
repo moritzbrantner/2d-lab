@@ -145,7 +145,14 @@ pub(crate) fn append_stroke(
         stroke(path, &options)?;
     }
     if color[3] < 1.0 || cut.is_some() {
-        union_mesh(s)?;
+        // The parts of a cut stroke share many edges, which the fill tessellator handles badly as
+        // separate triangles.
+        let shape = if cut.is_some() {
+            mesh_outline(&s.mesh)
+        } else {
+            mesh_triangles(&s.mesh)
+        };
+        fill_union(s, &shape)?;
     }
     append_mesh(
         output,
@@ -168,29 +175,46 @@ fn add_fan(mesh: &mut VertexBuffers<Point, u32>, polygon: &[Point]) {
     }
 }
 
-/// Replaces the stroke mesh with its union (#61). lyon does not resolve a stroke's
-/// self-intersections: where the path crosses or folds over itself (a loop, a figure-eight, a sharp
-/// hairpin) its triangles overlap and a translucent paint would blend twice. Canvas, Vello and
-/// Skia stroke with nonzero coverage, so the mesh is filled again with lyon's fill tessellator
-/// under the nonzero rule, which tiles every covered point once. An opaque paint looks the same
-/// either way and keeps the stroke mesh.
-fn union_mesh(s: &mut StrokeScratch) -> Result<(), String> {
-    let outline = mesh_outline(&s.mesh);
+/// Replaces the stroke mesh with the union of its triangles, given as `shape` (#61). lyon does not
+/// resolve a stroke's self-intersections: where the path crosses or folds over itself (a loop, a
+/// figure-eight, a sharp hairpin) its triangles overlap and a translucent paint would blend twice.
+/// Canvas, Vello and Skia stroke with nonzero coverage, so the mesh is filled again with lyon's
+/// fill tessellator under the nonzero rule, which tiles every covered point once. An opaque paint
+/// looks the same either way and keeps the stroke mesh.
+fn fill_union(s: &mut StrokeScratch, shape: &Path) -> Result<(), String> {
     s.mesh.vertices.clear();
     s.mesh.indices.clear();
     s.fill
         .get_or_insert_with(FillTessellator::new)
         .tessellate_path(
-            &outline,
+            shape,
             &FillOptions::default().with_fill_rule(FillRule::NonZero),
             &mut BuffersBuilder::new(&mut s.mesh, |vertex: FillVertex| vertex.position()),
         )
         .map_err(|error| format!("stroke union failed: {error:?}"))
 }
 
+/// Every triangle as its own loop, all wound the same way.
+fn mesh_triangles(mesh: &VertexBuffers<Point, u32>) -> Path {
+    let mut builder = Path::builder();
+    for triangle in mesh.indices.as_chunks::<3>().0 {
+        let [a, b, c] = triangle.map(|index| mesh.vertices[index as usize]);
+        let area = (b - a).cross(c - a);
+        if area == 0.0 {
+            continue;
+        }
+        let (b, c) = if area > 0.0 { (b, c) } else { (c, b) };
+        builder.begin(a);
+        builder.line_to(b);
+        builder.line_to(c);
+        builder.end(true);
+    }
+    builder.build()
+}
+
 /// The mesh's boundary as closed loops with the same winding number everywhere as its triangles,
 /// all wound the same way. An edge between two triangles runs once in each direction and cancels
-/// out, which spares the fill tessellator most of the coincident edges it handles badly.
+/// out.
 fn mesh_outline(mesh: &VertexBuffers<Point, u32>) -> Path {
     let mut points: Vec<Point> = Vec::new();
     let mut known: HashMap<(u32, u32), u32> = HashMap::new();
@@ -313,15 +337,16 @@ mod tests {
 
     #[test]
     fn a_translucent_self_crossing_stroke_covers_its_crossing_once() {
-        // An open "X" crossing itself at (50, 50) keeps lyon's overlapping mesh while opaque. A
-        // sharp hairpin whose arms overlap is cut at its corner and united for any paint.
+        // An open "X" crossing itself at (50, 50) and a sharp hairpin whose arms overlap.
         let cross = [10.0, 10.0, 90.0, 90.0, 90.0, 10.0, 10.0, 90.0];
         let hairpin = [5.0, 40.0, 35.0, 42.0, 5.0, 44.0];
-        for (points, x, y, opaque_pieces) in
-            [(&cross[..], 50.1, 50.2, 2), (&hairpin[..], 20.1, 42.2, 1)]
-        {
+        for (points, x, y) in [(&cross[..], 50.1, 50.2), (&hairpin[..], 20.1, 42.2)] {
             let opaque = stroke(points, false, canvas(6.0));
-            assert_eq!(pieces_covering(&opaque, x, y), opaque_pieces);
+            assert_eq!(
+                pieces_covering(&opaque, x, y),
+                2,
+                "lyon's stroke mesh overlaps"
+            );
             let translucent = stroke_with_alpha(points, false, canvas(6.0), 0.5);
             assert_eq!(pieces_covering(&translucent, x, y), 1);
         }

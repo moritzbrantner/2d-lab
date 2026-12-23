@@ -22,6 +22,8 @@
 //! into the report site (`oracle/site/`, published at the lab's `/oracle/`).
 
 mod gpu;
+#[cfg(test)]
+mod random_scenes;
 mod scene;
 mod skia;
 

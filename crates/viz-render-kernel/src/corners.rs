@@ -1,8 +1,9 @@
 //! Stroke corners that lyon joins wrongly, drawn separately.
 //!
 //! At a corner lyon ends the inner side where the two offset edges meet. When one of the edges is
-//! shorter than the distance to that point, the point lies past the edge's far end and lyon's
-//! triangles stick out of the stroke. The path is cut at such corners: lyon strokes the runs
+//! shorter than the distance to that point, the point lies past the edge's far end, and unless
+//! another part of the stroke covers it, lyon's triangles stick out. (lyon joins the corner another
+//! way when both edges are too short.) The path is cut at such corners: lyon strokes the runs
 //! between them, and the outer side of each corner is added as its own polygon. The parts overlap,
 //! so the caller unites them.
 
@@ -23,6 +24,13 @@ struct Piece {
     length: f32,
     /// The curve continues behind this piece.
     in_curve: bool,
+}
+
+impl Piece {
+    fn square_distance_to(&self, point: Point) -> f32 {
+        let along = (point - self.from).dot(self.along).clamp(0.0, self.length);
+        (point - (self.from + self.along * along)).square_length()
+    }
 }
 
 pub(crate) struct Corner {
@@ -55,10 +63,29 @@ pub(crate) fn cut(path: &Path, half_width: f32, tolerance: f32) -> Option<Cut> {
             let next = &pieces[(index + 1) % count];
             // The offset edges meet this far before the corner: half the width times
             // tan(turn / 2), which is sin / (1 + cos).
-            let opening = 1.0 + piece.along.dot(next.along);
-            let sine = piece.along.cross(next.along).abs();
-            let overshoots = half_width * sine > piece.length.min(next.length) * opening;
-            (overshoots || opening <= f32::EPSILON).then_some(Corner {
+            let sine = piece.along.cross(next.along);
+            let meet = half_width * sine.abs() / (1.0 + piece.along.dot(next.along));
+            let inner = piece.to + (next.along - piece.along) * (half_width / sine.abs());
+            // lyon's triangles reach from there across the short edge's far end to its other side.
+            let (short, end) = match (meet > piece.length, meet > next.length) {
+                (true, false) => (piece, piece.from),
+                (false, true) => (next, next.to),
+                _ => return None,
+            };
+            let normal = Vector::new(-short.along.y, short.along.x);
+            let side = normal.dot(inner - piece.to).signum();
+            let across = end - normal * (side * half_width);
+            let reach = (half_width + tolerance) * (half_width + tolerance);
+            let covered = [0.0, 0.25, 0.5, 0.75].iter().all(|share| {
+                let point = inner.lerp(across, *share);
+                pieces
+                    .iter()
+                    .any(|piece| piece.square_distance_to(point) <= reach)
+            });
+            if covered {
+                return None;
+            }
+            Some(Corner {
                 at: piece.to,
                 arriving: piece.along,
                 leaving: next.along,
