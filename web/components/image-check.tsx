@@ -14,7 +14,7 @@ import {
 import Link from "next/link";
 import { Suspense, useState } from "react";
 
-import { type Check, type Listed, differences, imageOf, pictures, titleOf } from "../lib/oracle";
+import { type Check, type Listed, imageOf, images, pictures, titleOf } from "../lib/oracle";
 import { type Query, useQuery } from "../lib/query";
 import { useRun } from "../lib/use-run";
 import { Differences, Origin, StatusBadge, describe, noRun } from "./image-checks";
