@@ -87,7 +87,8 @@ export function LiveCanvas(props: Props) {
         }
         frame.current = draw(now).then(
           () => {
-            if (live) request = requestAnimationFrame(next);
+            // A scene that stands still needs no second frame.
+            if (live && animate) request = requestAnimationFrame(next);
           },
           (cause: unknown) => {
             if (live) report({ status: `This engine cannot draw here. ${messageOf(cause)}` });
