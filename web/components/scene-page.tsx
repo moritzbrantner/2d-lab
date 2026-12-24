@@ -22,9 +22,10 @@ import { workloadProvenance } from "../lab/scenes/provenance";
 import { type Engine, engineOf, engines } from "../lib/engines";
 import { useQuery } from "../lib/query";
 import { sourceOf } from "../lib/repository";
+import { useReducedMotion } from "../lib/use-reduced-motion";
 import { Controls, type Options } from "./controls";
-import { type Live, LiveCanvas } from "./live-canvas";
-import { LiveNumbers } from "./live-numbers";
+import { type Live, LiveCanvas, type Report } from "./live-canvas";
+import { FrameTimes, LiveNumbers } from "./live-numbers";
 import { Measurements } from "./measurements";
 
 type Props = {
@@ -68,15 +69,22 @@ type ViewProps = Props & {
 };
 
 function SceneView({ scenario, size, heading, engine, show }: ViewProps) {
-  const [options, setOptions] = useState<Options>({ animate: true, bounds: false });
+  const reducedMotion = useReducedMotion();
+  const [chosen, setChosen] = useState<Partial<Options>>({});
+  const options: Options = { animate: !reducedMotion, bounds: false, ...chosen };
   const [stats, setStats] = useState<FrameStats>();
+  const [times, setTimes] = useState<Partial<Record<Engine["id"], number>>>({});
   const [status, setStatus] = useState("Loading the engine");
   const [measuring, setMeasuring] = useState(false);
   const live = useRef<Live>(null);
-  const report = useCallback((next: { status: string; stats?: FrameStats | undefined }) => {
-    setStatus(next.status);
-    setStats(next.stats);
-  }, []);
+  const report = useCallback(
+    ({ status: nextStatus, stats: nextStats, frameMs }: Report) => {
+      setStatus(nextStatus);
+      setStats(nextStats);
+      if (frameMs !== undefined) setTimes((known) => ({ ...known, [engine.id]: frameMs }));
+    },
+    [engine.id],
+  );
 
   return (
     <PageContent>
@@ -96,6 +104,7 @@ function SceneView({ scenario, size, heading, engine, show }: ViewProps) {
           bounds={options.bounds && engine.drawsBounds}
           handle={live}
           report={report}
+          switchEngine={(next) => show({ engine: next })}
         />
         <div className="grid gap-4">
           <Controls
@@ -104,12 +113,14 @@ function SceneView({ scenario, size, heading, engine, show }: ViewProps) {
             options={options}
             disabled={measuring}
             show={show}
-            change={setOptions}
+            reducedMotion={reducedMotion && chosen.animate === undefined}
+            change={setChosen}
           />
           <p role="status" className="text-sm">
             {status}
           </p>
-          <LiveNumbers stats={stats} />
+          <FrameTimes times={times} current={engine} />
+          {stats ? <LiveNumbers stats={stats} /> : null}
         </div>
       </div>
       <Measurements

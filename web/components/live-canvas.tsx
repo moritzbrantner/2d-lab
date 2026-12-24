@@ -1,12 +1,20 @@
 "use client";
 
-import { type RefObject, useEffect, useImperativeHandle, useRef } from "react";
+import { Button } from "@moritzbrantner/ui/components/stable/button";
+import {
+  StateView,
+  StateViewActions,
+  StateViewDescription,
+  StateViewTitle,
+} from "@moritzbrantner/ui/patterns";
+import { type RefObject, useEffect, useImperativeHandle, useRef, useState } from "react";
 
 import { validateDisplayList } from "../lab/core/display-list";
 import type { FrameStats } from "../lab/renderers/types";
 import { loadScenarioWorkload } from "../lab/scenario-loader";
 import type { LabScenario } from "../lab/scenarios";
-import type { Engine } from "../lib/engines";
+import { type Engine, engines } from "../lib/engines";
+import { type Failure, explainFailure } from "../lib/failure";
 import { messageOf } from "../lib/format";
 
 /** Lets a measurement have the machine to itself. */
@@ -19,15 +27,28 @@ type Props = {
   animate: boolean;
   bounds: boolean;
   handle: RefObject<Live | null>;
-  report(next: { status: string; stats?: FrameStats | undefined }): void;
+  report(next: Report): void;
+  /** Offered when this engine cannot draw. */
+  switchEngine(engine: Engine): void;
+};
+
+export type Report = {
+  status: string;
+  stats?: FrameStats | undefined;
+  /** Average time of the frames since the animation started. */
+  frameMs?: number | undefined;
 };
 
 /** How often the numbers beside the picture change. Every frame would be unreadable. */
 const reportEveryMs = 250;
 
+/** The first frames also set the engine up, so they do not count towards the average. */
+const setupFrames = 5;
+
 /** One canvas belongs to one engine, so give this component a new key for another engine. */
 export function LiveCanvas(props: Props) {
-  const { engine, scenario, size, animate, bounds, handle, report } = props;
+  const { engine, scenario, size, animate, bounds, handle, report, switchEngine } = props;
+  const [shown, setShown] = useState<"loading" | "picture" | Failure>("loading");
   const canvas = useRef<HTMLCanvasElement>(null);
   const paused = useRef(false);
   const frame = useRef<Promise<void>>(undefined);
@@ -60,6 +81,8 @@ export function LiveCanvas(props: Props) {
     let request = 0;
     let started: number | undefined;
     let reported = -Infinity;
+    let frames = 0;
+    let total = 0;
     const surface = canvas.current!;
     report({ status: "Loading the engine" });
 
@@ -73,9 +96,16 @@ export function LiveCanvas(props: Props) {
         const problem = engine.renderer.support(scene, { debugBounds: bounds });
         if (problem) throw new Error(problem);
         const stats = await engine.renderer.render(surface, scene, { debugBounds: bounds });
+        frames += 1;
+        if (frames > setupFrames) total += stats.prepareMs + stats.uploadMs + stats.renderMs;
         if (live && now - reported >= reportEveryMs) {
           reported = now;
-          report({ status: animate ? "Running" : "Standing still", stats });
+          setShown("picture");
+          report({
+            status: animate ? "Running" : "Standing still",
+            stats,
+            frameMs: frames > setupFrames ? total / (frames - setupFrames) : undefined,
+          });
         }
       }
       function next(now: number) {
@@ -90,15 +120,20 @@ export function LiveCanvas(props: Props) {
             // A scene that stands still needs no second frame.
             if (live && animate) request = requestAnimationFrame(next);
           },
-          (cause: unknown) => {
-            if (live) report({ status: `This engine cannot draw here. ${messageOf(cause)}` });
+          async (cause: unknown) => {
+            const failure = await explainFailure(engine, cause);
+            if (!live) return;
+            setShown(failure);
+            report({ status: "This engine cannot draw here." });
           },
         );
       }
       if (live) request = requestAnimationFrame(next);
     }
     run().catch((cause: unknown) => {
-      if (live) report({ status: `The scene did not load. ${messageOf(cause)}` });
+      if (!live) return;
+      setShown({ reason: "The scene did not load. Try again later.", detail: messageOf(cause) });
+      report({ status: "The scene did not load." });
     });
     return () => {
       live = false;
@@ -106,15 +141,51 @@ export function LiveCanvas(props: Props) {
     };
   }, [engine, scenario, animate, bounds, report]);
 
+  const failure = typeof shown === "object" ? shown : undefined;
   return (
-    <canvas
-      ref={canvas}
-      role="img"
-      aria-label={`${scenario.title}, drawn by ${engine.renderer.name}`}
-      width={size.width}
-      height={size.height}
-      className="mx-auto h-auto w-full rounded-md border border-border"
+    <div
+      className="relative mx-auto w-full"
       style={{ maxWidth: `calc(68vh * ${size.width / size.height})` }}
-    />
+    >
+      <canvas
+        ref={canvas}
+        role="img"
+        aria-label={`${scenario.title}, drawn by ${engine.renderer.name}`}
+        width={size.width}
+        height={size.height}
+        className={`h-auto w-full rounded-md border border-border ${failure ? "hidden" : ""}`}
+      />
+      {shown === "loading" ? (
+        // The status beside the picture tells screen readers the same.
+        <p
+          aria-hidden="true"
+          className="absolute inset-0 grid place-items-center text-sm text-muted-foreground"
+        >
+          Loading {engine.renderer.name}
+        </p>
+      ) : null}
+      {failure ? (
+        <StateView
+          role="group"
+          aria-label="Why there is no picture"
+          className="grid w-full place-content-center"
+          style={{ aspectRatio: size.width / size.height }}
+        >
+          <StateViewTitle>No picture from this engine</StateViewTitle>
+          <StateViewDescription>{failure.reason}</StateViewDescription>
+          {engine.needsWebGpu ? (
+            <StateViewActions>
+              <Button onClick={() => switchEngine(engines[0]!)}>
+                Use {engines[0]!.renderer.name} instead
+              </Button>
+            </StateViewActions>
+          ) : null}
+          <details className="max-w-prose text-sm text-muted-foreground">
+            <summary className="cursor-pointer py-2">Technical details</summary>
+            <p className="break-words">{failure.detail}</p>
+          </details>
+        </StateView>
+      ) : null}
+    </div>
   );
 }

@@ -222,9 +222,28 @@ test("without WebGPU the page says so and Canvas still draws", async ({ page }) 
     Object.defineProperty(Navigator.prototype, "gpu", { value: undefined });
   });
   await page.goto("./?engine=lab");
-  await expect(page.getByRole("status").first()).toContainText("This engine cannot draw here.");
-  await page.getByLabel("Engine", { exact: true }).selectOption("Canvas 2D");
+  await expect(page.getByRole("status").first()).toHaveText("This engine cannot draw here.");
+  const reason = page.getByRole("group", { name: "Why there is no picture" });
+  await expect(reason).toContainText("Lab engine needs WebGPU");
+  await reason.getByRole("button", { name: "Use Canvas 2D instead" }).click();
+  await expect(page.getByLabel("Engine", { exact: true })).toHaveValue("canvas");
   await expect(page.getByRole("status").first()).toHaveText("Running");
+});
+
+test("a scene stands still for visitors who ask for less motion", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("./");
+  await expect(page.getByRole("status").first()).toHaveText("Standing still");
+  await page.getByRole("checkbox", { name: "Animate" }).click();
+  await expect(page.getByRole("status").first()).toHaveText("Running");
+});
+
+test("the frame times keep every engine the visitor has watched", async ({ page }) => {
+  await page.goto("./");
+  const times = page.getByRole("list", { name: "Average time per frame" }).getByRole("listitem");
+  await expect(times).toHaveText([/^Canvas 2D, shown now/]);
+  await page.getByLabel("Engine", { exact: true }).selectOption("Lab engine");
+  await expect(times).toHaveText([/^Canvas 2D(?!,)/, /^Lab engine, shown now/]);
 });
 
 test("an unknown engine in a link shows the default", async ({ page }) => {
