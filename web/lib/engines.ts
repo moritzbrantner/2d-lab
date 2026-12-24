@@ -13,6 +13,7 @@ export type Engine = {
   /** Part of the comparison. The Rust variant of Canvas 2D differs from it only in preparation. */
   compared: boolean;
   drawsBounds: boolean;
+  needsWebGpu: boolean;
 };
 
 export const engines: readonly Engine[] = [
@@ -22,6 +23,7 @@ export const engines: readonly Engine[] = [
     renderer: canvas2dRenderer,
     compared: true,
     drawsBounds: true,
+    needsWebGpu: false,
   },
   {
     id: "canvas-rust",
@@ -29,6 +31,7 @@ export const engines: readonly Engine[] = [
     renderer: wasmCanvas2dRenderer,
     compared: false,
     drawsBounds: true,
+    needsWebGpu: false,
   },
   {
     id: "vello",
@@ -36,6 +39,7 @@ export const engines: readonly Engine[] = [
     renderer: velloGpuRenderer,
     compared: true,
     drawsBounds: false,
+    needsWebGpu: true,
   },
   {
     id: "lab",
@@ -43,6 +47,7 @@ export const engines: readonly Engine[] = [
     renderer: customWgpuRenderer,
     compared: true,
     drawsBounds: false,
+    needsWebGpu: true,
   },
 ];
 
