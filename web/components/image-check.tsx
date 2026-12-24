@@ -11,6 +11,7 @@ import {
   SurfaceHeader,
   SurfaceTitle,
 } from "@moritzbrantner/ui/shell";
+import { ChevronsLeftRight } from "lucide-react";
 import Link from "next/link";
 import { Suspense, useState } from "react";
 
@@ -95,6 +96,11 @@ function CheckView(props: Props & { view: View; pair: Pair; show(query: Query): 
       ) : (
         <p role="status">{run === undefined ? "Loading the latest run" : noRun}</p>
       )}
+      {check && view !== "swipe" ? (
+        <p className="text-sm text-muted-foreground">
+          In the difference pictures, black means identical.
+        </p>
+      ) : null}
       {check ? (
         <Surface aria-label="Measured difference" className="grid gap-4">
           <SurfaceHeader>
@@ -158,7 +164,7 @@ function Swipe(props: { check: Check; pair: Pair; show(query: Query): void }) {
         ))}
       </div>
       <div className="mx-auto w-full" style={frame(check)}>
-        <div className="relative overflow-hidden rounded-md border border-border">
+        <div className="relative overflow-hidden rounded-md border border-border has-[input:focus-visible]:ring-3 has-[input:focus-visible]:ring-ring">
           <Picture check={check} id={right.id} label={right.label} />
           <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - position}% 0 0)` }}>
             <Picture check={check} id={left.id} label={left.label} />
@@ -167,7 +173,11 @@ function Swipe(props: { check: Check; pair: Pair; show(query: Query): void }) {
             aria-hidden="true"
             className="absolute inset-y-0 w-0.5 -translate-x-1/2 bg-primary"
             style={{ left: `${position}%` }}
-          />
+          >
+            <span className="absolute top-1/2 left-1/2 grid size-9 -translate-1/2 place-items-center rounded-full bg-primary text-primary-foreground">
+              <ChevronsLeftRight className="size-5" />
+            </span>
+          </span>
           <input
             type="range"
             min={0}
@@ -181,6 +191,7 @@ function Swipe(props: { check: Check; pair: Pair; show(query: Query): void }) {
         </div>
         <p className="mt-2 flex justify-between text-sm text-muted-foreground">
           <span>{left.label}</span>
+          <span>Drag to compare</span>
           <span>{right.label}</span>
         </p>
       </div>
