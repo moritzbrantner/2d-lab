@@ -26,4 +26,4 @@ name = "oracle"
 path = "src/main.rs"
 
 [dev-dependencies]
-proptest = "1.7.0"
+proptest = "=1.12.0"
