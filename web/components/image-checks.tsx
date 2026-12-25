@@ -48,6 +48,12 @@ export function ImageChecks({ listed }: { listed: Listed[] }) {
             ? noRun
             : "Loading the latest run"}
       </p>
+      {run ? (
+        <p className="max-w-prose text-sm text-muted-foreground">
+          A scene matches when the lab engine stays below the limits for the measured difference. In
+          the difference pictures, black means identical. Open a scene to swipe between the engines.
+        </p>
+      ) : null}
       <ul className="grid gap-4">
         {listed.map((entry) => {
           const check = run?.report.scenarios.find(({ name }) => name === entry.name);

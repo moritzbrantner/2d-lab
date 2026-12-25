@@ -22,7 +22,7 @@ export const measures: { id: Measure; label: string; description: string }[] = [
     id: "draw_calls",
     label: "Draw calls",
     description:
-      "Draw calls in 90 frames. This is the price of parts: each one needs its own call, unless it is out of view.",
+      "Draw calls, the separate orders to draw, in 90 frames. This is the price of parts: each one needs its own call, unless it is out of view.",
   },
 ];
 
