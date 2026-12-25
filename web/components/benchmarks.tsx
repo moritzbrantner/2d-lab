@@ -31,6 +31,12 @@ const format = (measure: Measure, value: number) =>
 
 const titleOfScene = (id: string) => findLabScenario(id)?.title ?? id;
 
+/** The first scene, sent again for every frame and kept on the GPU. */
+const rebuilt = rows.find(({ strategy }) => strategy === "rebuild")!;
+const kept = rows.find(
+  ({ scenario, strategy }) => scenario === rebuilt.scenario && strategy === "one-buffer",
+)!;
+
 export function Benchmarks({ recorded }: { recorded: Report }) {
   return (
     <PageContent>
@@ -38,8 +44,10 @@ export function Benchmarks({ recorded }: { recorded: Report }) {
         <div>
           <PageTitle>What keeping shapes on the GPU saves</PageTitle>
           <PageDescription>
-            Exact counts from the lab engine, the same on every computer. Any change to them has to
-            be explained.
+            The lab engine can keep the shapes of a scene on the graphics card (GPU) instead of
+            sending them again for every frame. For the first scene below it then sends{" "}
+            {Math.round(rebuilt.uploaded_bytes / kept.uploaded_bytes)} times less data. The counts
+            are exact and the same on every computer.
           </PageDescription>
         </div>
       </PageHeader>
@@ -112,7 +120,7 @@ function Strategies({ measure, show }: { measure: Measure; show(measure: Measure
 
 /** Runs the same Rust code on this device and compares every number with the committed one. */
 function Recount() {
-  const [status, setStatus] = useState<string>();
+  const [status, setStatus] = useState("Checks that this device gets the same numbers");
   const [running, setRunning] = useState(false);
 
   async function recount() {
@@ -193,6 +201,8 @@ function GpuTimes({ recorded }: { recorded: Report }) {
   const timed = recorded.scenarios.filter(
     ({ custom_gpu_ms, vello_gpu_ms }) => custom_gpu_ms !== null && vello_gpu_ms !== null,
   );
+  const ratios = timed.map(({ custom_gpu_ms, vello_gpu_ms }) => custom_gpu_ms! / vello_gpu_ms!);
+  const faster = ratios.filter((ratio) => ratio < 1).length;
   const longest = Math.max(
     ...timed.flatMap(({ custom_gpu_ms, vello_gpu_ms }) => [custom_gpu_ms!, vello_gpu_ms!]),
   );
@@ -201,9 +211,11 @@ function GpuTimes({ recorded }: { recorded: Report }) {
       <SurfaceHeader>
         <SurfaceTitle>GPU time beside Vello</SurfaceTitle>
         <SurfaceDescription>
-          Time the GPU needs for one frame, measured on {recorded.date} with an{" "}
-          {recorded.adapter.name.replace("NVIDIA GeForce ", "")}. The lab engine may take at most{" "}
-          {recorded.gpu_margin.toFixed(1)} times as long as Vello.
+          The lab engine was faster than Vello in {faster} of {timed.length} scenes. It needed{" "}
+          {Math.min(...ratios).toFixed(2)} to {Math.max(...ratios).toFixed(2)} times as long, and
+          may need at most {recorded.gpu_margin.toFixed(1)} times. The bars show how long the GPU
+          works on one frame, in millionths of a second (µs), so shorter is better. Measured on{" "}
+          {recorded.date} with an {recorded.adapter.name.replace("NVIDIA GeForce ", "")}.
         </SurfaceDescription>
       </SurfaceHeader>
       <SurfaceContent className="grid gap-4">
@@ -250,7 +262,7 @@ const countColumns: TableColumnDef<FrameCosts>[] = [
     id: "scene",
     header: "Scene",
     accessor: "scenario",
-    minWidth: 170,
+    minWidth: 110,
     cell: ({ row }) => (
       <a className="underline" href={sourceOf(`web/lab/scenes/${row.scenario}.ts`)}>
         {titleOfScene(row.scenario)}
@@ -261,7 +273,7 @@ const countColumns: TableColumnDef<FrameCosts>[] = [
     id: "strategy",
     header: "Way to draw",
     accessor: ({ strategy }) => strategies[strategy],
-    minWidth: 170,
+    minWidth: 110,
   },
   ...measures.map(({ id, label }): TableColumnDef<FrameCosts> => ({
     id,
