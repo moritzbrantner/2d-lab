@@ -1,5 +1,6 @@
 "use client";
 
+import { ChartBars } from "@moritzbrantner/charts/plain";
 import { Table, type TableColumnDef } from "@moritzbrantner/tables/table";
 import { Button } from "@moritzbrantner/ui/components/stable/button";
 import {
@@ -15,6 +16,7 @@ import { type BenchmarkResult, runRendererBenchmark } from "../lab/benchmark";
 import { loadScenarioWorkload } from "../lab/scenario-loader";
 import { type LabScenario, labScenarios } from "../lab/scenarios";
 import { type Engine, detailOf, engines } from "../lib/engines";
+import { explainFailure } from "../lib/failure";
 import { formatBytes, formatCount, formatTime, messageOf } from "../lib/format";
 import type { Live } from "./live-canvas";
 
@@ -79,7 +81,7 @@ export function Measurements(props: {
           );
           collected.push({ engine: current, result, detail: detailOf(current, scene) });
         } catch (cause) {
-          collected.push({ engine: current, error: messageOf(cause) });
+          collected.push({ engine: current, error: (await explainFailure(current, cause)).reason });
         } finally {
           await current.renderer.dispose?.(canvas);
         }
@@ -106,8 +108,9 @@ export function Measurements(props: {
       <SurfaceHeader>
         <SurfaceTitle>Measure it on this device</SurfaceTitle>
         <SurfaceDescription>
-          Every engine draws the same {scenario.frames} frames. The times are what the
-          browser&apos;s main thread waits, not how long the GPU works.
+          Each engine draws the same {scenario.frames} frames as fast as it can. The comparison
+          covers Canvas 2D, Vello and the lab engine. The times are what the browser&apos;s main
+          thread waits, not how long the GPU works.
         </SurfaceDescription>
       </SurfaceHeader>
       <SurfaceContent className="grid gap-4">
@@ -130,6 +133,22 @@ export function Measurements(props: {
             {status}
           </p>
         </div>
+        {measured.length > 1 ? (
+          <section aria-label="Middle frame" className="grid gap-2">
+            <h3 className="text-sm font-semibold">
+              Middle frame of {scenario.frames}, shorter is better
+            </h3>
+            <ChartBars
+              ariaLabel="Middle frame"
+              bars={measured.map(({ engine: { id, renderer }, result }) => ({
+                id,
+                label: renderer.name,
+                value: result.p50Ms,
+              }))}
+              formatValue={formatTime}
+            />
+          </section>
+        ) : null}
         {measured.length > 0 ? (
           <Table
             ariaLabel="Measured on this device"
@@ -157,7 +176,7 @@ export function Measurements(props: {
         ) : null}
         {failed.map(({ engine: { id, renderer }, error }) => (
           <p key={id} className="text-sm">
-            {renderer.name}: {error}
+            {error}
           </p>
         ))}
       </SurfaceContent>
