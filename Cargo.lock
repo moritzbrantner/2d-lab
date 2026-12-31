@@ -335,6 +335,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "etagere"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "482e9b9608874cd691324c61fcc7cc796cf3f7d309b4a6ba4291e240e158fc6f"
+dependencies = [
+ "euclid",
+]
+
+[[package]]
 name = "euclid"
 version = "0.22.14"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1322,10 +1331,11 @@ checksum = "ebc1c04c71510c7f702b52b7c350734c9ff1295c464a03335b00bb84fc54f853"
 
 [[package]]
 name = "vello_common"
-version = "0.3.0"
-source = "git+https://github.com/linebender/vello.git?rev=6293f3b74498582752c3734888608030dfd8cc0e#6293f3b74498582752c3734888608030dfd8cc0e"
+version = "0.5.0"
+source = "git+https://github.com/linebender/vello.git?rev=b14c41d4efb5aa1127c8509366185559cbd08720#b14c41d4efb5aa1127c8509366185559cbd08720"
 dependencies = [
  "bytemuck",
+ "etagere",
  "fearless_simd",
  "fearless_simd_macros",
  "guillotiere",
@@ -1337,8 +1347,8 @@ dependencies = [
 
 [[package]]
 name = "vello_gpu"
-version = "0.3.0"
-source = "git+https://github.com/linebender/vello.git?rev=6293f3b74498582752c3734888608030dfd8cc0e#6293f3b74498582752c3734888608030dfd8cc0e"
+version = "0.5.0"
+source = "git+https://github.com/linebender/vello.git?rev=b14c41d4efb5aa1127c8509366185559cbd08720#b14c41d4efb5aa1127c8509366185559cbd08720"
 dependencies = [
  "bytemuck",
  "hashbrown",
@@ -1351,8 +1361,8 @@ dependencies = [
 
 [[package]]
 name = "vello_gpu_shaders"
-version = "0.3.0"
-source = "git+https://github.com/linebender/vello.git?rev=6293f3b74498582752c3734888608030dfd8cc0e#6293f3b74498582752c3734888608030dfd8cc0e"
+version = "0.5.0"
+source = "git+https://github.com/linebender/vello.git?rev=b14c41d4efb5aa1127c8509366185559cbd08720#b14c41d4efb5aa1127c8509366185559cbd08720"
 dependencies = [
  "naga",
  "wesl",
